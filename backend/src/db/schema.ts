@@ -31,6 +31,8 @@ export const paymentStatusEnum = pgEnum("payment_status", [
 export const customerSegmentEnum = pgEnum("customer_segment", ["retailer", "distributor", "wholesaler"]);
 export const discountTypeEnum = pgEnum("discount_type", ["percent", "fixed", "free_shipping"]);
 export const discountScopeEnum = pgEnum("discount_scope", ["all", "products", "categories"]);
+export const contentStatusEnum = pgEnum("content_status", ["draft", "published"]);
+export const contentKindEnum = pgEnum("content_kind", ["page", "post"]);
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -190,6 +192,8 @@ export const orders = pgTable(
     carrier: text("carrier"),
     trackingNo: text("tracking_no"),
     notes: text("notes"),
+    fraudScore: integer("fraud_score"),
+    fraudFlagged: boolean("fraud_flagged").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     shippedAt: timestamp("shipped_at", { withTimezone: true }),
@@ -288,4 +292,58 @@ export const dailyMetrics = pgTable(
     profitCents: integer("profit_cents").notNull().default(0),
     newCustomers: integer("new_customers").notNull().default(0),
   },
+);
+
+export const contentPages = pgTable(
+  "content_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: contentKindEnum("kind").notNull().default("page"),
+    title: text("title").notNull(),
+    slug: text("slug").notNull().unique(),
+    excerpt: text("excerpt").notNull().default(""),
+    body: text("body").notNull().default(""),
+    status: contentStatusEnum("status").notNull().default("draft"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("content_pages_status_idx").on(table.status)],
+);
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    actorId: text("actor_id"),
+    actorName: text("actor_name"),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id"),
+    summary: text("summary").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("audit_log_created_idx").on(table.createdAt)],
+);
+
+export const storeSettings = pgTable("store_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const aiMessages = pgTable(
+  "ai_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    kind: text("kind").notNull(),
+    prompt: text("prompt").notNull(),
+    answer: text("answer").notNull(),
+    tokens: integer("tokens").notNull().default(0),
+    feedback: text("feedback"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ai_messages_user_idx").on(table.userId, table.createdAt)],
 );

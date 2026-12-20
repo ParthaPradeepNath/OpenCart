@@ -15,6 +15,20 @@
       "when": 1797750198892,
       "tag": "0001_late_puma",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797750432237,
+      "tag": "0002_tense_toad",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797750648003,
+      "tag": "0003_first_the_leader",
+      "breakpoints": true
     }
   ]
 }

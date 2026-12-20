@@ -14,6 +14,7 @@ export { ChevronRight } from "@keyline-icons/react/duotone/icons/chevron-right";
 export { CircleCheck } from "@keyline-icons/react/duotone/icons/circle-check";
 export { CircleDollarSign } from "@keyline-icons/react/duotone/icons/circle-dollar-sign";
 export { CircleQuestion } from "@keyline-icons/react/duotone/icons/circle-question";
+export { Copy } from "@keyline-icons/react/duotone/icons/copy";
 export { CreditCard } from "@keyline-icons/react/duotone/icons/credit-card";
 export { Download } from "@keyline-icons/react/duotone/icons/download";
 export { FileText } from "@keyline-icons/react/duotone/icons/file-text";

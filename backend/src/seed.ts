@@ -4,6 +4,7 @@ import { db, pool } from "./db/client";
 import {
   categories,
   customers,
+  contentPages,
   dailyMetrics,
   discounts,
   invoices,
@@ -158,7 +159,7 @@ async function seed() {
 
   await db.execute(sql`truncate table
     ${orderEvents}, ${orderItems}, ${transactions}, ${invoices}, ${orders},
-    ${products}, ${categories}, ${customers}, ${dailyMetrics}, ${discounts}
+    ${products}, ${categories}, ${customers}, ${dailyMetrics}, ${discounts}, ${contentPages}
     restart identity cascade`);
 
   await ensureAdminUser();
@@ -375,6 +376,61 @@ async function seed() {
     { code: "SAVE20", type: "fixed", value: 2000, minSpendCents: 15000, usageLimit: null as unknown as number, usedCount: 96, perCustomerLimit: 1, startsAt: new Date(now - 90 * day), endsAt: null },
     { code: "SPRINGSALE", type: "percent", value: 15, minSpendCents: 0, usageLimit: 200, usedCount: 200, perCustomerLimit: 1, startsAt: new Date(now - 120 * day), endsAt: new Date(now - 10 * day), enabled: false },
     { code: "VIPEARLY", type: "percent", value: 30, minSpendCents: 25000, usageLimit: 50, usedCount: 0, perCustomerLimit: 1, startsAt: new Date(now + 7 * day), endsAt: new Date(now + 21 * day) },
+  ]);
+
+  await db.insert(contentPages).values([
+    {
+      kind: "page",
+      title: "About us",
+      slug: "about-us",
+      excerpt: "Who we are and why we sell the gear we sell.",
+      body: "OpenCart started in a garage in 2019 with three headphones and a stubborn idea: good hardware should arrive on time and work.\n\nToday we ship from two warehouses and stand behind every product with a 30-day return window.",
+      status: "published",
+      publishedAt: new Date(now - 120 * day),
+    },
+    {
+      kind: "page",
+      title: "Shipping policy",
+      slug: "shipping-policy",
+      excerpt: "Delivery windows, carriers and free shipping thresholds.",
+      body: "Orders placed before 2pm ship the same business day. Domestic delivery takes 2–4 business days; international 5–10.\n\nFree shipping applies to orders over $150 after discounts.",
+      status: "published",
+      publishedAt: new Date(now - 90 * day),
+    },
+    {
+      kind: "page",
+      title: "Returns and refunds",
+      slug: "returns-refunds",
+      excerpt: "How to send something back within 30 days.",
+      body: "Anything unopened can go back within 30 days. Opened items with a fault are covered for 12 months. Refunds land on the original payment method within five business days.",
+      status: "published",
+      publishedAt: new Date(now - 60 * day),
+    },
+    {
+      kind: "page",
+      title: "Terms of service",
+      slug: "terms-of-service",
+      excerpt: "The legal fine print, kept readable.",
+      body: "By ordering you agree to the prices shown at checkout, our shipping policy and our returns policy.",
+      status: "draft",
+    },
+    {
+      kind: "post",
+      title: "How we test headphones before they reach the shelf",
+      slug: "how-we-test-headphones",
+      excerpt: "Four weeks, three engineers and a calibrated microphone.",
+      body: "Every headphone model spends a month on the bench. We measure frequency response, check ANC at three noise floors and run a 40-hour battery loop.",
+      status: "published",
+      publishedAt: new Date(now - 14 * day),
+    },
+    {
+      kind: "post",
+      title: "Spring collection preview",
+      slug: "spring-collection-preview",
+      excerpt: "A first look at what lands in March.",
+      body: "Draft notes for the spring launch. Replace this copy before publishing.",
+      status: "draft",
+    },
   ]);
 
   const metricsByDay = new Map<string, { orders: number; revenue: number; cost: number }>();

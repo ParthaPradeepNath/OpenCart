@@ -44,9 +44,15 @@ admin@opencart.dev / opencart1234
 | A2 | Products: list with search/filter/sort/paging, create, edit, archive | Done |
 | A3 | Orders: list, filters, order page, ship with tracking, refund, packing slip | Done |
 | A4 | Customers: list, profile, history, tags, consent, anonymise. Discounts: codes with live preview | Done |
-| A5–A7 | Finances, analytics, content, settings, hardening | Placeholder screens |
+| A5 | Finances: invoices with hosted invoice page, payment log, sales/profit/tax reports with CSV | Done |
+| A6 | Analytics (traffic, funnel, cohorts), content pages/posts, settings, help | Done |
+| A7 | Hardening: role-aware nav and routes, audit log, keyboard rows, skip link, empty states, dark mode | Done |
+| A8 | AI Assistant: Gemini chat plus SEO, sales, fraud and ads tools | Done |
 
-The AI Assistant card is a Phase 2 preview (A8). No model calls are made yet.
+The AI Assistant runs on the Gemini API through `backend/src/lib/ai.ts`. The key stays on the
+server (`GEMINI_API_KEY` in `backend/.env.local`); the browser never sees it. Chat, SEO copy,
+fraud scoring and channel advice each ask the model for JSON and validate it with Zod. Requests
+are rate limited to 20 per user per hour and 200k tokens per day.
 
 ## Conventions
 
