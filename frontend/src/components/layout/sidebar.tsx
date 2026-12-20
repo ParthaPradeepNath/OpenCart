@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { ChevronDown, Sparkles, X } from "@/components/icons";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { NAV, NAV_FOOTER, NAV_SECONDARY, type NavItem } from "@/lib/nav";
 import { useUiStore } from "@/lib/ui-store";
@@ -49,19 +51,16 @@ function NavRow({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: bool
 }
 
 function OrdersBadge() {
-  const count = useOpenOrders();
-  return <span className="ml-auto rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary tabular">{count === undefined ? "—" : count}</span>;
-}
-
-function useOpenOrders() {
-  const [count, setCount] = useState<number>();
-  if (count === undefined) {
-    void fetch("/api/orders/open-count", { credentials: "include" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { count?: number } | null) => setCount(data?.count ?? 0))
-      .catch(() => setCount(0));
-  }
-  return count;
+  const { data } = useQuery({
+    queryKey: ["orders", "open-count"],
+    queryFn: () => api.get<{ count: number }>("/api/orders/open-count"),
+    staleTime: 60_000,
+  });
+  return (
+    <span className="ml-auto rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary tabular">
+      {data ? data.count : "—"}
+    </span>
+  );
 }
 
 function FinancesRow({ item, collapsed }: { item: NavItem; collapsed: boolean }) {

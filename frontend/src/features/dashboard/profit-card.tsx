@@ -106,9 +106,9 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                width={38}
+                width={44}
                 tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }}
-                tickFormatter={(value: number) => `${Math.round(value / 1000)}k`}
+                tickFormatter={(value: number) => `$${Math.round(value / 1000)}k`}
               />
               <Tooltip content={<ProfitTooltip />} cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }} />
               <Line

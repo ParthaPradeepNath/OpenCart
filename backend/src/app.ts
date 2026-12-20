@@ -2,11 +2,13 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import { sql } from "drizzle-orm";
 import Fastify from "fastify";
-import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
+import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth";
 import { db } from "./db/client";
 import { env } from "./env";
 import { dashboardRoutes } from "./routes/dashboard";
+import { orderRoutes } from "./routes/orders";
+import { productRoutes } from "./routes/products";
 
 export type SessionUser = {
   id: string;
@@ -40,9 +42,32 @@ export async function buildApp() {
   app.route({
     method: ["GET", "POST"],
     url: "/api/auth/*",
-    handler: (request, reply) => {
-      reply.hijack();
-      void toNodeHandler(auth)(request.raw, reply.raw);
+    async handler(request, reply) {
+      const url = new URL(request.url, `http://${request.headers.host ?? "localhost:4000"}`);
+      const body =
+        request.body === undefined
+          ? undefined
+          : typeof request.body === "string"
+            ? request.body
+            : JSON.stringify(request.body);
+
+      const authRequest = new Request(url.toString(), {
+        method: request.method,
+        headers: fromNodeHeaders(request.headers),
+        ...(body ? { body } : {}),
+      });
+
+      const response = await auth.handler(authRequest);
+
+      reply.status(response.status);
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length > 0) reply.header("set-cookie", cookies);
+      response.headers.forEach((value, key) => {
+        if (key.toLowerCase() === "set-cookie") return;
+        reply.header(key, value);
+      });
+      const text = await response.text();
+      return reply.send(text ? text : null);
     },
   });
 
@@ -68,6 +93,8 @@ export async function buildApp() {
   });
 
   app.register(dashboardRoutes, { prefix: "/api" });
+  app.register(productRoutes, { prefix: "/api" });
+  app.register(orderRoutes, { prefix: "/api" });
 
   return app;
 }

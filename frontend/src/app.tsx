@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { SectionPage } from "@/components/layout/section-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { DashboardPage } from "@/features/dashboard/dashboard-page";
+import { ProductsPage } from "@/features/products/products-page";
 
 export function App() {
   return (
@@ -22,18 +23,7 @@ export function App() {
             />
           }
         />
-        <Route
-          path="products"
-          element={
-            <SectionPage
-              step="A2"
-              title="Products"
-              description="Catalog, pricing, stock and status."
-              emptyTitle="Your catalog comes next"
-              emptyDescription="Create, edit and publish products from this screen in build step A2."
-            />
-          }
-        />
+        <Route path="products" element={<ProductsPage />} />
         <Route
           path="customers"
           element={

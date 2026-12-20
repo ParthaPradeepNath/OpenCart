@@ -99,7 +99,7 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
                 ))
               : rows.map((item) => (
                   <tr key={item.productId} className="group border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60">
-                    <td className="px-5 py-2.5 text-[12px] font-medium text-subtle-foreground tabular">#{item.sku.split("-").slice(0, 2).join("").slice(0, 5)}</td>
+                    <td className="px-5 py-2.5 text-[12px] font-medium text-subtle-foreground tabular">{`#${item.sku.replace(/\D/g, "").slice(0, 5)}`}</td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2.5">
                         <ProductThumb name={item.name} src={item.imageUrl} size={30} />

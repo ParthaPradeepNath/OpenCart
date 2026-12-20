@@ -378,9 +378,9 @@ async function seed() {
     const day = dayOffset(daysAgo);
     const dayKey = day.toISOString().slice(0, 10);
     const bucket = metricsByDay.get(dayKey) ?? { orders: 0, revenue: 0, cost: 0 };
-    const trend = 1 + (DAYS - daysAgo) / DAYS * 0.6;
-    const weekend = [0, 6].includes(day.getUTCDay()) ? 1.18 : 1;
-    const visitors = Math.round(between(1750, 2400) * trend * weekend);
+    const trend = 1 + (DAYS - daysAgo) / DAYS * 0.55;
+    const weekdayFactor = [0.66, 0.93, 1.14, 1.02, 1.08, 1.04, 0.74][day.getUTCDay()] ?? 1;
+    const visitors = Math.round(between(2150, 2400) * trend * weekdayFactor);
     metricValues.push({
       day: dayKey,
       pageViews: Math.round(visitors * (2.5 + rand() * 0.6)),

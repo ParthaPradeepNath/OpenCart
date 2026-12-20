@@ -44,7 +44,7 @@ export function RepeatRate({ ratePct = 0, targetPct = 80, loading }: { ratePct?:
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke={active ? "var(--success)" : "var(--border)"}
+                  stroke={active ? "var(--success)" : "var(--border-strong)"}
                   strokeWidth={active ? 3.4 : 2.6}
                   strokeLinecap="round"
                   opacity={active ? 1 - index / (TICKS * 3.4) : 1}

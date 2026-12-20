@@ -115,7 +115,8 @@ async function customerMix() {
     .select({ segment: customers.segment, count: sql<number>`count(*)::int` })
     .from(customers)
     .groupBy(customers.segment);
-  return rows;
+  const order = { retailer: 0, distributor: 1, wholesaler: 2 } as const;
+  return rows.sort((a, b) => (order[a.segment] ?? 9) - (order[b.segment] ?? 9));
 }
 
 async function repeatCustomerRate(from: string, to: string) {

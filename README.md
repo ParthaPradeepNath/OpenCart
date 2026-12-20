@@ -1,0 +1,67 @@
+# OpenCart — Seller Dashboard
+
+The back office for OpenCart: a React admin app talking to a Fastify API over Postgres.
+This repository currently implements the seller/admin half of `prd.md` (the storefront
+comes later) and follows `admin-panel-prd.md`.
+
+## Layout
+
+```
+frontend/            React 19 + Vite + Tailwind 4 admin app
+  src/components     design system, layout shell, icons
+  src/features       auth, dashboard, products
+backend/             Fastify 5 API
+  src/db             Drizzle schema, migrations in db/migrations
+  src/routes         dashboard, products, orders
+  src/seed.ts        deterministic demo store (120 days of orders)
+shared/              Zod contracts and domain types used by both sides
+```
+
+## Run it
+
+Requires Bun and a Postgres database (Neon works).
+
+```bash
+bun install
+cp backend/.env.example backend/.env.local   # fill DATABASE_URL and BETTER_AUTH_SECRET
+bun run db:migrate
+bun run seed
+bun run dev                                  # frontend :5173, api :4000
+```
+
+`bun run dev` starts both apps. Open http://127.0.0.1:5173 and sign in with the seeded owner:
+
+```
+admin@opencart.dev / opencart1234
+```
+
+## What is built
+
+| Step | Screen | State |
+|---|---|---|
+| A0 | App shell: sidebar, top bar, command palette, theme, auth guard | Done |
+| A1 | Dashboard: KPIs, profit chart, best sellers, weekday activity, repeat rate, Add widget drawer | Done on seeded data |
+| A2 | Products: list with search/filter/sort/paging, create, edit, archive | Done |
+| A3 | Orders: list, detail, ship, refund | Next |
+| A4–A7 | Customers, discounts, finances, analytics, content, settings, hardening | Placeholder screens |
+
+The AI Assistant card is a Phase 2 preview (A8). No model calls are made yet.
+
+## Conventions
+
+- Money is integer cents everywhere; the UI formats with `formatCents`.
+- Server checks authorisation on every write (`requireRole`); the UI hides what a role cannot do.
+- Products archive instead of delete once an order points at them.
+- Write actions show a notch toast; the loading, empty and error states are part of each screen.
+
+## Scripts
+
+```bash
+bun run dev            # both apps
+bun run dev:frontend
+bun run dev:backend
+bun run typecheck      # both packages
+bun run db:generate    # new migration from schema changes
+bun run db:migrate
+bun run seed           # wipes and reseeds demo data
+```
