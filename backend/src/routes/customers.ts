@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { pageOf, paginationSchema, CUSTOMER_SEGMENTS } from "@opencart/shared";
 import { z } from "zod";
+import { recordAudit } from "../lib/audit";
 import { db } from "../db/client";
 import { customers, orders } from "../db/schema";
 import { requireRole } from "../lib/guards";
@@ -113,6 +114,13 @@ export async function customerRoutes(app: FastifyInstance) {
 
     const [updated] = await db.update(customers).set(input.data).where(eq(customers.id, id)).returning();
     if (!updated) return reply.code(404).send({ error: { message: "Customer not found" } });
+    await recordAudit(request, {
+      action: "customer.update",
+      entity: "customer",
+      entityId: id,
+      summary: `Updated ${updated.name}`,
+      payload: input.data as Record<string, unknown>,
+    });
     return updated;
   });
 
@@ -136,6 +144,13 @@ export async function customerRoutes(app: FastifyInstance) {
       })
       .where(eq(customers.id, id))
       .returning();
+
+    await recordAudit(request, {
+      action: "customer.anonymise",
+      entity: "customer",
+      entityId: id,
+      summary: `Anonymised customer ${customer.email}`,
+    });
 
     return updated;
   });

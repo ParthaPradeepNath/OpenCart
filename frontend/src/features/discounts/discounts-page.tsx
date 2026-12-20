@@ -183,7 +183,13 @@ export function DiscountsPage() {
                   <tr
                     key={discount.id}
                     onClick={() => openEdit(discount)}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") openEdit(discount);
+                    }}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Edit code ${discount.code}`}
+                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-[7px] border border-dashed border-primary/35 bg-primary-soft/60 px-2 py-0.5 text-[12px] font-semibold tracking-wide text-primary">

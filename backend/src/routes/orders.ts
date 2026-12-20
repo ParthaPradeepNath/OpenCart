@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { canTransition, ORDER_STATUSES, orderListQuerySchema, pageOf, type OrderStatus } from "@opencart/shared";
 import { z } from "zod";
+import { recordAudit } from "../lib/audit";
 import { db } from "../db/client";
 import { customers, orderEvents, orderItems, orders, transactions } from "../db/schema";
 import { requireRole } from "../lib/guards";
@@ -133,6 +134,14 @@ export async function orderRoutes(app: FastifyInstance) {
       payload: { from: current.status, to: next, carrier: input.data.carrier, trackingNo: input.data.trackingNo },
     });
 
+    await recordAudit(request, {
+      action: "order.status",
+      entity: "order",
+      entityId: id,
+      summary: `${current.orderNo}: ${current.status} → ${next}`,
+      payload: { from: current.status, to: next },
+    });
+
     return updated;
   });
 
@@ -166,6 +175,14 @@ export async function orderRoutes(app: FastifyInstance) {
       message: input.data.reason,
       actorId: request.sessionUser?.id ?? null,
       payload: { amountCents: input.data.amountCents, full },
+    });
+
+    await recordAudit(request, {
+      action: "order.refund",
+      entity: "order",
+      entityId: id,
+      summary: `Refunded ${(input.data.amountCents / 100).toFixed(2)} on ${current.orderNo}`,
+      payload: { amountCents: input.data.amountCents, reason: input.data.reason, full },
     });
 
     return updated;

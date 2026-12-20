@@ -261,7 +261,13 @@ export function OrdersPage() {
                   <tr
                     key={order.id}
                     onClick={() => navigate(`/orders/${order.id}`)}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") navigate(`/orders/${order.id}`);
+                    }}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open order ${order.orderNo}`}
+                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3 text-[12.5px] font-semibold text-primary tabular">{order.orderNo}</td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">{formatDate(order.createdAt, { year: undefined })}</td>

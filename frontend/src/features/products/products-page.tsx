@@ -209,7 +209,13 @@ export function ProductsPage() {
                     <tr
                       key={product.id}
                       onClick={() => openEdit(product.id)}
-                      className="group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") openEdit(product.id);
+                      }}
+                      tabIndex={0}
+                      role="link"
+                      aria-label={`Edit ${product.name}`}
+                      className="group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
                     >
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">

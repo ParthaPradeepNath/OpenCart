@@ -5,6 +5,8 @@ import { ChevronDown, Sparkles, X } from "@/components/icons";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { can, useRole } from "@/components/role-gate";
+import type { AdminRole } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { NAV, NAV_FOOTER, NAV_SECONDARY, type NavItem } from "@/lib/nav";
 import { useUiStore } from "@/lib/ui-store";
@@ -13,6 +15,10 @@ import { toast } from "notch-toast";
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
   return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+function visible(item: NavItem, role: AdminRole) {
+  return can(role, (item.minRole ?? "support") as AdminRole);
 }
 
 function NavRow({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: boolean; depth?: number }) {
@@ -145,6 +151,7 @@ function PremiumCard({ collapsed }: { collapsed: boolean }) {
 }
 
 export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const role = useRole();
   return (
     <div className="flex h-full flex-col" onClick={onNavigate}>
       <div className={cn("flex h-16 shrink-0 items-center gap-2.5", collapsed ? "justify-center px-0" : "px-5")}>
@@ -155,7 +162,7 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
       <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4">
         <div className="space-y-0.5">
           <p className={cn("mb-1 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-subtle-foreground", collapsed && "sr-only")}>Menu</p>
-          {NAV.map((item) => (
+          {NAV.filter((item) => visible(item, role)).map((item) => (
             <NavRow key={item.to} item={item} collapsed={collapsed} />
           ))}
         </div>
@@ -163,7 +170,7 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
         <div className="my-3 h-px bg-border" />
 
         <div className="space-y-0.5">
-          {NAV_SECONDARY.map((item) =>
+          {NAV_SECONDARY.filter((item) => visible(item, role)).map((item) =>
             item.children ? (
               <FinancesRow key={item.to} item={item} collapsed={collapsed} />
             ) : (
@@ -175,7 +182,7 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
         <div className="my-3 h-px bg-border" />
 
         <div className="space-y-0.5">
-          {NAV_FOOTER.map((item) => (
+          {NAV_FOOTER.filter((item) => visible(item, role)).map((item) => (
             <NavRow key={item.to} item={item} collapsed={collapsed} />
           ))}
         </div>

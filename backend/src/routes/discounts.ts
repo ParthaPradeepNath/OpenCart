@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { pageOf, paginationSchema } from "@opencart/shared";
 import { z } from "zod";
+import { recordAudit } from "../lib/audit";
 import { db } from "../db/client";
 import { discounts } from "../db/schema";
 import { requireRole } from "../lib/guards";
@@ -69,6 +70,7 @@ export async function discountRoutes(app: FastifyInstance) {
       .returning();
 
     if (!created) return reply.code(500).send({ error: { message: "Could not create the discount" } });
+    await recordAudit(request, { action: "discount.create", entity: "discount", entityId: created.id, summary: `Created code ${created.code}` });
     return reply.code(201).send({ ...created, status: statusOf(created) });
   });
 
@@ -91,6 +93,7 @@ export async function discountRoutes(app: FastifyInstance) {
       .returning();
 
     if (!updated) return reply.code(404).send({ error: { message: "Discount not found" } });
+    await recordAudit(request, { action: "discount.update", entity: "discount", entityId: id, summary: `Updated code ${updated.code}` });
     return { ...updated, status: statusOf(updated) };
   });
 
@@ -99,6 +102,7 @@ export async function discountRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const [deleted] = await db.delete(discounts).where(eq(discounts.id, id)).returning({ id: discounts.id });
     if (!deleted) return reply.code(404).send({ error: { message: "Discount not found" } });
+    await recordAudit(request, { action: "discount.delete", entity: "discount", entityId: id, summary: `Deleted code ${deleted.id}` });
     return { ok: true };
   });
 

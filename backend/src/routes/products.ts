@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { ProductListItem } from "@opencart/shared";
 import { pageOf, productInputSchema, productListQuerySchema } from "@opencart/shared";
 import { alias } from "drizzle-orm/pg-core";
+import { recordAudit } from "../lib/audit";
 import { db } from "../db/client";
 import { categories, orderItems, products } from "../db/schema";
 import { requireRole } from "../lib/guards";
@@ -86,6 +87,12 @@ export async function productRoutes(app: FastifyInstance) {
     if (existing.length > 0) return reply.code(409).send({ error: { message: "A product with that SKU or slug already exists" } });
 
     const [created] = await db.insert(products).values(input.data).returning();
+    await recordAudit(request, {
+      action: "product.create",
+      entity: "product",
+      entityId: created?.id,
+      summary: `Created “${input.data.name}” (${input.data.status})`,
+    });
     return reply.code(201).send(created);
   });
 
@@ -101,6 +108,7 @@ export async function productRoutes(app: FastifyInstance) {
       .where(eq(products.id, id))
       .returning();
     if (!updated) return reply.code(404).send({ error: { message: "Product not found" } });
+    await recordAudit(request, { action: "product.update", entity: "product", entityId: id, summary: `Updated “${updated.name}”` });
     return updated;
   });
 
@@ -113,6 +121,7 @@ export async function productRoutes(app: FastifyInstance) {
       .where(eq(products.id, id))
       .returning();
     if (!updated) return reply.code(404).send({ error: { message: "Product not found" } });
+    await recordAudit(request, { action: "product.archive", entity: "product", entityId: id, summary: `Archived “${updated.name}”` });
     return updated;
   });
 }

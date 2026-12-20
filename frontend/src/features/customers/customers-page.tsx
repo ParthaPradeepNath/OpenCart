@@ -183,7 +183,13 @@ export function CustomersPage() {
                   <tr
                     key={customer.id}
                     onClick={() => navigate(`/customers/${customer.id}`)}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") navigate(`/customers/${customer.id}`);
+                    }}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open ${customer.name}`}
+                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
