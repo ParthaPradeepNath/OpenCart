@@ -196,3 +196,21 @@
 .animate-sheet-in-left { animation: sheet-in-left 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 .animate-pop-in { animation: pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1); }
 .animate-rise { animation: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-slip,
+  .print-slip * {
+    visibility: visible;
+  }
+  .print-slip {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    padding: 32px;
+    background: #fff;
+    color: #000;
+  }
+}

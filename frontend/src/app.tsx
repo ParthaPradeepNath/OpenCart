@@ -3,6 +3,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { SectionPage } from "@/components/layout/section-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { DashboardPage } from "@/features/dashboard/dashboard-page";
+import { OrderDetailPage } from "@/features/orders/order-detail-page";
+import { OrdersPage } from "@/features/orders/orders-page";
 import { ProductsPage } from "@/features/products/products-page";
 
 export function App() {
@@ -11,18 +13,8 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
-        <Route
-          path="orders"
-          element={
-            <SectionPage
-              step="A3"
-              title="Orders"
-              description="Every order, its payment state and where it is in fulfilment."
-              emptyTitle="Orders land here next"
-              emptyDescription="The list, order page, ship and refund actions arrive in build step A3."
-            />
-          }
-        />
+        <Route path="orders" element={<OrdersPage />} />
+        <Route path="orders/:id" element={<OrderDetailPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route
           path="customers"

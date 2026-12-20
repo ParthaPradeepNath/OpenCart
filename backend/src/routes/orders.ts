@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { canTransition, ORDER_STATUSES, orderListQuerySchema, pageOf, type OrderStatus } from "@opencart/shared";
 import { z } from "zod";
 import { db } from "../db/client";
-import { customers, orderEvents, orderItems, orders } from "../db/schema";
+import { customers, orderEvents, orderItems, orders, transactions } from "../db/schema";
 import { requireRole } from "../lib/guards";
 
 const statusUpdateSchema = z.object({
@@ -87,12 +87,13 @@ export async function orderRoutes(app: FastifyInstance) {
     const row = rows[0];
     if (!row) return reply.code(404).send({ error: { message: "Order not found" } });
 
-    const [items, events] = await Promise.all([
+    const [items, events, payments] = await Promise.all([
       db.select().from(orderItems).where(eq(orderItems.orderId, id)),
       db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(desc(orderEvents.createdAt)),
+      db.select().from(transactions).where(eq(transactions.orderId, id)).orderBy(desc(transactions.createdAt)),
     ]);
 
-    return { ...row.order, customer: row.customer, items, events };
+    return { ...row.order, customer: row.customer, items, events, transactions: payments };
   });
 
   app.patch("/orders/:id/status", async (request, reply) => {

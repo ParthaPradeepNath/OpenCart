@@ -1,5 +1,6 @@
 export { ArrowDownRight } from "@keyline-icons/react/duotone/icons/arrow-down-right";
 export { ArrowDownUp } from "@keyline-icons/react/duotone/icons/arrow-down-up";
+export { ArrowLeft } from "@keyline-icons/react/duotone/icons/arrow-left";
 export { ArrowUpRight } from "@keyline-icons/react/duotone/icons/arrow-up-right";
 export { BadgePercent } from "@keyline-icons/react/duotone/icons/badge-percent";
 export { Bell } from "@keyline-icons/react/duotone/icons/bell";
