@@ -1,0 +1,20 @@
+{
+  "name": "opencart",
+  "private": true,
+  "type": "module",
+  "workspaces": ["frontend", "backend", "shared"],
+  "scripts": {
+    "dev": "bun run --parallel --filter '*' dev",
+    "dev:frontend": "bun run --filter @opencart/admin dev",
+    "dev:backend": "bun run --filter @opencart/api dev",
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test",
+    "db:generate": "bun run --filter @opencart/api db:generate",
+    "db:migrate": "bun run --filter @opencart/api db:migrate",
+    "seed": "bun run --filter @opencart/api seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
