@@ -1,12 +1,13 @@
-import { formatCents } from "@opencart/shared";
+import { CURRENCY, formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { EChartsPieChart, type ChartConfig } from "@/components/evilcharts/charts/echarts-pie-chart";
 import { ChartColumn, Globe, Users, Zap } from "@/components/icons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { formatDayMonth, formatNumber } from "@/lib/format";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { areaChartOption, calendarOption, EChart, tooltipCard, useChartPalette } from "@/components/charts";
 
 type Traffic = {
   window: { from: string; to: string; days: number };
@@ -27,6 +28,19 @@ const PRESETS = [
   { value: "12m", label: "12 months" },
 ];
 
+const CHANNEL_COLORS: { light: string[]; dark: string[] }[] = [
+  { light: ["#7c5cfc"], dark: ["#a78bfa"] },
+  { light: ["#2c6bfa"], dark: ["#79a2ff"] },
+  { light: ["#0284c7"], dark: ["#38bdf8"] },
+  { light: ["#0f9d58"], dark: ["#34d399"] },
+  { light: ["#e08a2e"], dark: ["#f2b568"] },
+  { light: ["#e5484d"], dark: ["#f47c80"] },
+];
+
+function channelLabel(name: string) {
+  return name.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 function delta(current: number, previous: number) {
   if (previous === 0) return current === 0 ? 0 : 100;
   return Number((((current - previous) / previous) * 100).toFixed(1));
@@ -34,6 +48,7 @@ function delta(current: number, previous: number) {
 
 export function AnalyticsPage() {
   const [preset, setPreset] = useState("30d");
+  const palette = useChartPalette();
   const traffic = useQuery({ queryKey: ["analytics", "traffic", preset], queryFn: () => api.get<Traffic>("/api/analytics/traffic", { preset }) });
   const funnel = useQuery({ queryKey: ["analytics", "funnel", preset], queryFn: () => api.get<Funnel>("/api/analytics/funnel", { preset }) });
   const cohorts = useQuery({ queryKey: ["analytics", "cohorts"], queryFn: () => api.get<Cohorts>("/api/analytics/cohorts") });
@@ -42,12 +57,56 @@ export function AnalyticsPage() {
   const chart = (data?.series ?? []).map((row) => ({ label: formatDayMonth(row.day), visitors: row.visitors, pageViews: row.pageViews }));
   const stageMax = Math.max(...(funnel.data?.stages ?? []).map((stage) => stage.count), 1);
 
+  const trafficOption = useMemo(
+    () =>
+      areaChartOption(palette, {
+        categories: chart.map((point) => point.label),
+        series: [{ key: "visitors", label: "Visitors", values: chart.map((point) => point.visitors), color: palette.primary, fill: true }],
+        yFormatter: (value) => `${Math.round(value / 1000)}k`,
+        tooltip: (index) => {
+          const point = chart[index];
+          if (!point) return "";
+          return tooltipCard(palette, point.label, [
+            { label: "Visitors", value: formatNumber(point.visitors), color: palette.primary },
+            { label: "Page views", value: formatNumber(point.pageViews) },
+          ]);
+        },
+      }),
+    [palette, chart],
+  );
+
+  const revenueMix = useMemo(() => {
+    const channels = (data?.channels ?? []).filter((channel) => channel.revenue > 0);
+    const total = channels.reduce((sum, channel) => sum + channel.revenue, 0);
+    const rows = channels.map((channel, index) => ({
+      channel: `ch-${index}`,
+      label: channelLabel(channel.name),
+      revenue: Number((channel.revenue / 100).toFixed(2)),
+      revenueCents: channel.revenue,
+      orders: channel.orders,
+      colors: CHANNEL_COLORS[index % CHANNEL_COLORS.length]!,
+    }));
+    const config = Object.fromEntries(rows.map((row) => [row.channel, { label: row.label, colors: row.colors }])) as ChartConfig;
+    const totalLabel = new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, notation: "compact", maximumFractionDigits: 1 }).format(total / 100);
+    return { rows, config, totalLabel };
+  }, [data]);
+
+  const calendar = useMemo(() => {
+    const series = data?.series ?? [];
+    if (series.length === 0) return { option: null, max: 0 };
+    const values = series.map((row) => ({ date: row.day, value: row.visitors }));
+    const max = Math.max(...values.map((row) => row.value), 1);
+    return {
+      option: calendarOption(palette, { from: series[0]!.day, to: series[series.length - 1]!.day, data: values, max }),
+      max,
+    };
+  }, [palette, data]);
+
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Analytics</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Traffic, the order funnel and repeat purchase by cohort.</p>
         </div>
         <div className="flex items-center rounded-[9px] border border-border bg-surface p-0.5">
           {PRESETS.map((option) => (
@@ -102,44 +161,16 @@ export function AnalyticsPage() {
           <h2 className="text-[14px] font-semibold">Traffic</h2>
           <span className="text-[11.5px] text-subtle-foreground">Visitors and page views per day</span>
         </div>
-        <div className="mt-4 h-[240px]">
+        <div className="mt-4">
           {traffic.isLoading ? (
-            <div className="skeleton h-full rounded-xl" />
+            <div className="skeleton h-[240px] rounded-xl" />
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chart} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="visitorsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="var(--grid-line)" strokeDasharray="3 4" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }} tickMargin={8} minTickGap={34} />
-                <YAxis tickLine={false} axisLine={false} width={44} tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }} tickFormatter={(value: number) => `${Math.round(value / 1000)}k`} />
-                <Tooltip
-                  cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) return null;
-                    const visitors = payload.find((item) => item.dataKey === "visitors")?.value as number | undefined;
-                    const pageViews = payload.find((item) => item.dataKey === "pageViews")?.value as number | undefined;
-                    return (
-                      <div className="rounded-[10px] border border-border bg-surface px-3 py-2 shadow-pop">
-                        <p className="text-[11px] text-muted-foreground">{label}</p>
-                        <p className="text-[12.5px] font-semibold tabular">{formatNumber(visitors ?? 0)} visitors</p>
-                        <p className="text-[11.5px] text-muted-foreground tabular">{formatNumber(pageViews ?? 0)} page views</p>
-                      </div>
-                    );
-                  }}
-                />
-                <Area type="monotone" dataKey="visitors" stroke="var(--primary)" strokeWidth={2} fill="url(#visitorsFill)" dot={false} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <EChart option={trafficOption} height={240} ariaLabel="Visitors per day" />
           )}
         </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Card className="p-5">
           <h2 className="text-[14px] font-semibold">Order funnel</h2>
           <p className="mt-0.5 text-[11.5px] text-subtle-foreground">Visits and clicks come from analytics; the rest from orders.</p>
@@ -162,60 +193,104 @@ export function AnalyticsPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-[14px] font-semibold">Channels</h2>
-          <div className="mt-3 space-y-2.5">
-            {(data?.channels ?? []).map((channel) => {
-              const max = Math.max(...(data?.channels ?? []).map((row) => row.revenue), 1);
-              return (
-                <div key={channel.name}>
-                  <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="capitalize text-muted-foreground">{channel.name.replace(/_/g, " ")}</span>
-                    <span className="font-medium tabular">{formatCents(channel.revenue)}</span>
-                  </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-surface-muted">
-                    <div className="h-full rounded-full bg-violet" style={{ width: `${Math.round((channel.revenue / max) * 100)}%` }} />
+          <div className="flex items-center justify-between">
+            <h2 className="text-[14px] font-semibold">Channels</h2>
+            <span className="text-[11.5px] text-subtle-foreground">Revenue share</span>
+          </div>
+          {traffic.isLoading ? (
+            <div className="mt-3 skeleton h-[188px] rounded-xl" />
+          ) : revenueMix.rows.length === 0 ? (
+            <p className="mt-6 text-center text-[12px] text-subtle-foreground">No channel revenue in this window.</p>
+          ) : (
+            <div className="mt-3 flex items-center gap-3 sm:gap-4">
+              <div className="relative aspect-square w-[40%] max-w-[172px] shrink-0">
+                <EChartsPieChart
+                  data={revenueMix.rows}
+                  config={revenueMix.config}
+                  dataKey="revenue"
+                  nameKey="channel"
+                  className="h-full w-full"
+                >
+                  <EChartsPieChart.Tooltip roundness="lg" />
+                  <EChartsPieChart.Pie innerRadius="66%" outerRadius="94%" paddingAngle={5} cornerRadius={10} startAngle={90} endAngle={-270} />
+                </EChartsPieChart>
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="flex aspect-square w-[58%] flex-col items-center justify-center rounded-full border border-dashed border-border-strong text-center">
+                    <span className="text-[14px] font-semibold leading-none tracking-[-0.02em] tabular text-foreground">{revenueMix.totalLabel}</span>
+                    <span className="mt-1 text-[10px] text-subtle-foreground">Total revenue</span>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+                {revenueMix.rows.map((row) => (
+                  <div key={row.channel} className="flex items-center gap-2">
+                    <span
+                      className="size-2.5 shrink-0 rounded-[3px]"
+                      style={{ backgroundColor: palette.isDark ? row.colors.dark[0] : row.colors.light[0] }}
+                    />
+                    <span className="truncate text-[11.5px] text-muted-foreground">{row.label}</span>
+                    <span className="ml-auto shrink-0 text-[11.5px] font-medium tabular">{formatCents(row.revenueCents)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[14px] font-semibold">Daily activity</h2>
+            <span className="text-[11.5px] text-subtle-foreground">Visitors</span>
+          </div>
+          <div className="mt-2">
+            {!calendar.option ? (
+              <div className="skeleton h-[178px] rounded-xl" />
+            ) : (
+              <EChart option={calendar.option} height={178} ariaLabel="Calendar heatmap of visitors per day" />
+            )}
           </div>
         </Card>
       </div>
 
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4">
+        <div className="flex items-center justify-between px-5 pt-5 pb-2">
           <h2 className="text-[14px] font-semibold">Cohorts by first purchase</h2>
           <span className="text-[11.5px] text-subtle-foreground">Repeat rate within each monthly cohort</span>
         </div>
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-y border-border bg-surface-muted/40">
-              {["Cohort", "Customers", "Repeat buyers", "Repeat rate", "Revenue"].map((label) => (
-                <th key={label} className={`px-5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground ${["Revenue", "Customers", "Repeat buyers"].includes(label) ? "text-right" : ""}`}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(cohorts.data?.items ?? []).map((row) => (
-              <tr key={row.cohort} className="border-b border-border last:border-0">
-                <td className="px-5 py-2.5 text-[12.5px] font-medium tabular">{row.cohort}</td>
-                <td className="px-5 py-2.5 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(row.customers)}</td>
-                <td className="px-5 py-2.5 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(row.repeatCustomers)}</td>
-                <td className="px-5 py-2.5">
-                  <div className="flex items-center justify-end gap-2">
-                    <div className="h-1.5 w-16 rounded-full bg-surface-muted">
-                      <div className="h-full rounded-full bg-success" style={{ width: `${row.repeatRatePct}%` }} />
-                    </div>
-                    <span className="w-9 text-right text-[12px] font-medium tabular">{row.repeatRatePct}%</span>
-                  </div>
-                </td>
-                <td className="px-5 py-2.5 text-right text-[12.5px] font-medium tabular">{formatCents(row.revenueCents)}</td>
+        <div className="pb-2">
+          <table className="flush-table flat w-full border-collapse text-left">
+            <thead>
+              <tr>
+                {["Cohort", "Customers", "Repeat buyers", "Repeat rate", "Revenue"].map((label) => (
+                  <th
+                    key={label}
+                    className={`px-5 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground ${["Customers", "Repeat buyers", "Repeat rate", "Revenue"].includes(label) ? "text-right" : ""}`}
+                  >
+                    {label}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(cohorts.data?.items ?? []).map((row) => (
+                <tr key={row.cohort} className="">
+                  <td className="px-5 py-3 text-[12.5px] font-medium tabular">{row.cohort}</td>
+                  <td className="px-5 py-3 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(row.customers)}</td>
+                  <td className="px-5 py-3 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(row.repeatCustomers)}</td>
+                  <td className="px-5 py-3">
+                    <div className="flex items-center justify-end gap-2.5">
+                      <div className="h-1.5 w-16 rounded-full bg-surface-muted">
+                        <div className="h-full rounded-full bg-success" style={{ width: `${row.repeatRatePct}%` }} />
+                      </div>
+                      <span className="w-9 text-right text-[12px] font-medium tabular">{row.repeatRatePct}%</span>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3 text-right text-[12.5px] font-medium tabular">{formatCents(row.revenueCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

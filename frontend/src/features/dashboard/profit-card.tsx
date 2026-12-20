@@ -1,21 +1,15 @@
 import type { CustomerMix, ProfitSummary } from "@opencart/shared";
 import { formatCents, formatCompactCents, CUSTOMER_SEGMENT_LABEL } from "@opencart/shared";
-import { MoreHorizontal, ShoppingBag, Store, Users } from "@/components/icons";
+import { ChartColumn, Download, MoreHorizontal, ShoppingBag, Store, Users } from "@/components/icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { cn } from "@/lib/cn";
 import { formatDayMonth, formatNumber } from "@/lib/format";
+import { useNavigate } from "react-router-dom";
+import { toast } from "notch-toast";
 import { useMemo } from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { areaChartOption, EChart, tooltipCard, useChartPalette } from "@/components/charts";
 import { DeltaBadge } from "./kpi-card";
 
 const SEGMENT_STYLE = {
@@ -26,29 +20,21 @@ const SEGMENT_STYLE = {
 
 type ChartPoint = { month: string; value: number; previous: number; date: string };
 
-function ProfitTooltip({ active, payload, label }: { active?: boolean; payload?: { payload: ChartPoint }[]; label?: string }) {
-  if (!active || !payload?.length) return null;
-  const point = payload[0]?.payload;
-  if (!point) return null;
-  return (
-    <div className="rounded-[10px] border border-border bg-surface/95 px-3 py-2 shadow-pop backdrop-blur">
-      <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">{formatDayMonth(point.date)}</p>
-      <div className="flex items-center gap-4">
-        <div>
-          <p className="text-[10.5px] text-subtle-foreground">This period</p>
-          <p className="text-[13px] font-semibold tabular">{formatCents(point.value)}</p>
-        </div>
-        <div>
-          <p className="text-[10.5px] text-subtle-foreground">Previous</p>
-          <p className="text-[13px] font-medium text-muted-foreground tabular">{formatCents(point.previous)}</p>
-        </div>
-      </div>
-      <p className="mt-1 text-[10.5px] text-subtle-foreground">{label}</p>
-    </div>
-  );
+function exportProfit(points: ProfitSummary["points"]) {
+  const rows: (string | number)[][] = [["Date", "Profit (USD)", "Previous period (USD)"]];
+  for (const point of points) rows.push([point.date, (point.valueCents / 100).toFixed(2), (point.previousValueCents / 100).toFixed(2)]);
+  const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `profit-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSummary; customers?: CustomerMix[]; loading?: boolean }) {
+  const navigate = useNavigate();
+  const palette = useChartPalette();
   const data: ChartPoint[] = useMemo(
     () =>
       (profit?.points ?? []).map((point) => ({
@@ -60,6 +46,27 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
     [profit],
   );
 
+  const option = useMemo(
+    () =>
+      areaChartOption(palette, {
+        categories: data.map((point) => point.month),
+        series: [
+          { key: "previous", label: "Previous period", values: data.map((point) => point.previous), color: palette.borderStrong, dashed: true },
+          { key: "value", label: "This period", values: data.map((point) => point.value), color: palette.primary, fill: true },
+        ],
+        yFormatter: (value) => `$${Math.round(value / 1000)}k`,
+        tooltip: (index) => {
+          const point = data[index];
+          if (!point) return "";
+          return tooltipCard(palette, formatDayMonth(point.date), [
+            { label: "This period", value: formatCents(point.value * 100), color: palette.primary },
+            { label: "Previous", value: formatCents(point.previous * 100), color: palette.borderStrong },
+          ]);
+        },
+      }),
+    [palette, data],
+  );
+
   const totalCustomers = (customers ?? []).reduce((sum, item) => sum + item.count, 0);
 
   return (
@@ -67,9 +74,32 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
       <div className="px-5 pt-5">
         <div className="flex items-center justify-between">
           <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Total Profit</h3>
-          <Button variant="ghost" size="iconSm" aria-label="Profit options">
-            <MoreHorizontal />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="iconSm" aria-label="Profit card options">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => navigate("/analytics")}>
+                <ChartColumn />
+                View in Analytics
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  if (!profit?.points.length) {
+                    toast.error("Profit data is still loading");
+                    return;
+                  }
+                  exportProfit(profit.points);
+                  toast.success("Profit exported as CSV");
+                }}
+              >
+                <Download />
+                Export profit CSV
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-[30px] font-semibold leading-none tracking-[-0.03em] tabular">
@@ -82,57 +112,11 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
         </div>
       </div>
 
-      <div className="mt-5 h-[196px] w-full pr-4">
+      <div className="mt-4 w-full">
         {loading ? (
           <div className="skeleton mx-5 h-[180px] rounded-xl" />
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={data} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
-              <defs>
-                <linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.18} />
-                  <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke="var(--grid-line)" strokeDasharray="3 4" />
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }}
-                tickMargin={10}
-                minTickGap={34}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                width={44}
-                tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }}
-                tickFormatter={(value: number) => `$${Math.round(value / 1000)}k`}
-              />
-              <Tooltip content={<ProfitTooltip />} cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }} />
-              <Line
-                type="monotone"
-                dataKey="previous"
-                stroke="var(--border-strong)"
-                strokeWidth={1.6}
-                strokeDasharray="5 4"
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-              />
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke="var(--primary)"
-                strokeWidth={2.2}
-                fill="url(#profitFill)"
-                dot={false}
-                activeDot={{ r: 4, strokeWidth: 2.5, stroke: "var(--surface)", fill: "var(--primary)" }}
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <EChart option={option} height={196} ariaLabel="Profit by day compared with the previous period" />
         )}
       </div>
 

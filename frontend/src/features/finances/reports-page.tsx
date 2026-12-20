@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDayMonth, formatNumber } from "@/lib/format";
 import { toast } from "notch-toast";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { areaChartOption, EChart, tooltipCard, useChartPalette } from "@/components/charts";
 import { useSalesReport } from "./api";
 
 const PRESETS = [
@@ -27,6 +27,7 @@ export function ReportsPage() {
   const [preset, setPreset] = useState("30d");
   const { data, isLoading } = useSalesReport(preset);
 
+  const palette = useChartPalette();
   const profit = useMemo(() => (data?.series ?? []).reduce((sum, point) => sum + point.profit, 0), [data]);
 
   const exportCsv = () => {
@@ -59,18 +60,38 @@ export function ReportsPage() {
     profit: point.profit / 100,
   }));
 
+  const reportOption = useMemo(
+    () =>
+      areaChartOption(palette, {
+        categories: chartData.map((point) => point.label),
+        series: [
+          { key: "revenue", label: "Revenue", values: chartData.map((point) => point.revenue), color: palette.primary, fill: true },
+          { key: "profit", label: "Profit", values: chartData.map((point) => point.profit), color: palette.success, fill: true, width: 1.8 },
+        ],
+        yFormatter: (value) => `$${Math.round(value / 1000)}k`,
+        tooltip: (index) => {
+          const point = chartData[index];
+          if (!point) return "";
+          return tooltipCard(palette, point.label, [
+            { label: "Revenue", value: formatCents(Math.round(point.revenue * 100)), color: palette.primary },
+            { label: "Profit", value: formatCents(Math.round(point.profit * 100)), color: palette.success },
+          ]);
+        },
+      }),
+    [palette, chartData],
+  );
+
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Reports</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Sales, profit and tax by period, product, category and channel.</p>
         </div>
         <div className="flex items-center gap-2">
           <select
             value={preset}
             onChange={(event) => setPreset(event.target.value)}
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
             aria-label="Report period"
           >
             {PRESETS.map((option) => (
@@ -107,44 +128,11 @@ export function ReportsPage() {
             {data ? `${formatNumber(data.totals.orders)} paid orders` : "—"}
           </span>
         </div>
-        <div className="mt-4 h-[240px]">
+        <div className="mt-4">
           {isLoading ? (
-            <div className="skeleton h-full rounded-xl" />
+            <div className="skeleton h-[240px] rounded-xl" />
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.2} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--success)" stopOpacity={0.18} />
-                    <stop offset="100%" stopColor="var(--success)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="var(--grid-line)" strokeDasharray="3 4" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }} tickMargin={8} minTickGap={34} />
-                <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 10.5, fill: "var(--subtle-foreground)" }} tickFormatter={(value: number) => `$${Math.round(value / 1000)}k`} />
-                <Tooltip
-                  cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }}
-                  content={({ active, payload, label }) => {
-                    if (!active || !payload?.length) return null;
-                    const revenue = payload.find((item) => item.dataKey === "revenue")?.value as number | undefined;
-                    const margin = payload.find((item) => item.dataKey === "profit")?.value as number | undefined;
-                    return (
-                      <div className="rounded-[10px] border border-border bg-surface px-3 py-2 shadow-pop">
-                        <p className="text-[11px] text-muted-foreground">{label}</p>
-                        <p className="text-[12.5px] font-semibold tabular">{formatCents(Math.round((revenue ?? 0) * 100))}</p>
-                        <p className="text-[11.5px] text-success tabular">{formatCents(Math.round((margin ?? 0) * 100))} profit</p>
-                      </div>
-                    );
-                  }}
-                />
-                <Area type="monotone" dataKey="revenue" stroke="var(--primary)" strokeWidth={2} fill="url(#revenueFill)" dot={false} isAnimationActive={false} />
-                <Area type="monotone" dataKey="profit" stroke="var(--success)" strokeWidth={1.8} fill="url(#profitFill)" dot={false} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
+            <EChart option={reportOption} height={240} ariaLabel="Revenue and profit per day" />
           )}
         </div>
       </Card>
@@ -152,10 +140,10 @@ export function ReportsPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <Card className="p-5">
           <h2 className="text-[14px] font-semibold">Top products</h2>
-          <table className="mt-3 w-full border-collapse text-left">
+          <table className="flush-table mt-3 w-full border-collapse text-left">
             <tbody>
               {(data?.byProduct ?? []).map((product) => (
-                <tr key={product.id} className="border-b border-border last:border-0">
+                <tr key={product.id} className="">
                   <td className="py-2">
                     <p className="text-[12.5px] font-medium">{product.name}</p>
                     <p className="text-[11px] text-subtle-foreground tabular">{product.sku}</p>
