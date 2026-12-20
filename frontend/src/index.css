@@ -131,18 +131,31 @@
     color: inherit;
   }
 
-  ::-webkit-scrollbar {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
-  ::-webkit-scrollbar-thumb {
-    background: color-mix(in oklab, var(--muted-foreground) 26%, transparent);
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: transparent;
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  ::-webkit-scrollbar-track {
-    background: transparent;
+  .is-scrolling {
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 32%, transparent) transparent;
+  }
+  .is-scrolling::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--muted-foreground) 32%, transparent);
+  }
+  .is-scrolling::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--muted-foreground) 46%, transparent);
   }
 }
 

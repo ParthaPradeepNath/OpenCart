@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { ChevronDown, Sparkles, X } from "@/components/icons";
+import { ChevronDown, X } from "@/components/icons";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -10,7 +10,6 @@ import type { AdminRole } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { NAV, NAV_FOOTER, NAV_SECONDARY, type NavItem } from "@/lib/nav";
 import { useUiStore } from "@/lib/ui-store";
-import { toast } from "notch-toast";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -31,7 +30,7 @@ function NavRow({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: bool
       title={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex h-10 items-center gap-3 rounded-[10px] text-[13.5px] font-medium transition-colors",
+        "group relative flex h-10 w-full items-center gap-3 rounded-[10px] text-[13.5px] font-medium transition-colors",
         collapsed ? "justify-center px-0" : "px-3",
         depth > 0 && !collapsed && "h-9 pl-9 text-[13px]",
         active
@@ -102,7 +101,7 @@ function FinancesRow({ item, collapsed }: { item: NavItem; collapsed: boolean })
               key={child.to}
               to={child.to}
               className={cn(
-                "flex h-9 items-center gap-3 rounded-[10px] pl-9 pr-3 text-[13px] font-medium transition-colors",
+                "flex h-9 w-full items-center gap-3 rounded-[10px] pl-9 pr-3 text-[13px] font-medium transition-colors",
                 pathname === child.to ? "text-primary" : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
               )}
             >
@@ -116,44 +115,10 @@ function FinancesRow({ item, collapsed }: { item: NavItem; collapsed: boolean })
   );
 }
 
-function PremiumCard({ collapsed }: { collapsed: boolean }) {
-  if (collapsed) {
-    return (
-      <button
-        type="button"
-        onClick={() => toast.info("Premium is coming soon")}
-        title="Upgrade to Premium"
-        className="mx-auto grid size-11 place-items-center rounded-[14px] bg-gradient-to-br from-[#3a74ff] to-[#1a50d8] text-white shadow-[0_10px_20px_-12px_rgba(44,107,250,0.9)]"
-      >
-        <Sparkles className="size-5" />
-      </button>
-    );
-  }
-  return (
-    <div className="relative overflow-hidden rounded-[16px] bg-gradient-to-br from-[#3f79ff] via-[#2f66f0] to-[#1b4fd4] p-4 text-white shadow-[0_16px_30px_-18px_rgba(36,86,214,0.9)]">
-      <div className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-white/10 blur-xl" />
-      <div className="mb-3 grid size-9 place-items-center rounded-[10px] bg-white/15">
-        <Sparkles className="size-[18px]" />
-      </div>
-      <p className="text-[13.5px] font-semibold">Upgrade to Premium</p>
-      <p className="mt-1 text-[11.5px] leading-relaxed text-white/75">
-        Unlock advanced analytics, automations and priority support.
-      </p>
-      <button
-        type="button"
-        onClick={() => toast.info("Premium is coming soon", { duration: 3200 })}
-        className="mt-3 h-8 w-full rounded-[8px] bg-white/92 text-[12.5px] font-semibold text-[#1b4fd4] transition-colors hover:bg-white"
-      >
-        Upgrade premium
-      </button>
-    </div>
-  );
-}
-
 export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const role = useRole();
   return (
-    <div className="flex h-full flex-col" onClick={onNavigate}>
+    <div className="flex h-full w-full flex-col" onClick={onNavigate}>
       <div className={cn("flex h-16 shrink-0 items-center gap-2.5", collapsed ? "justify-center px-0" : "px-5")}>
         <BrandMark size={30} />
         {!collapsed ? <span className="text-[17px] font-semibold tracking-[-0.02em]">OpenCart</span> : null}
@@ -185,10 +150,6 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
           {NAV_FOOTER.filter((item) => visible(item, role)).map((item) => (
             <NavRow key={item.to} item={item} collapsed={collapsed} />
           ))}
-        </div>
-
-        <div className={cn("mt-4", collapsed && "mt-5")}>
-          <PremiumCard collapsed={collapsed} />
         </div>
       </nav>
     </div>

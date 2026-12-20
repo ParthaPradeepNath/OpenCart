@@ -1,5 +1,5 @@
 import type { Kpi } from "@opencart/shared";
-import { ArrowDownRight, ArrowUpRight, ChartColumn, Percent, ShoppingCart, Users } from "@/components/icons";
+import { ArrowDownRight, ArrowUpRight, ChartColumn, Percent, ShoppingCart, Users, X } from "@/components/icons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
@@ -35,14 +35,24 @@ export function DeltaBadge({ value }: { value: number }) {
   );
 }
 
-export function KpiCard({ kpi, index }: { kpi: Kpi; index: number }) {
+export function KpiCard({ kpi, index, onRemove }: { kpi: Kpi; index: number; onRemove?: () => void }) {
   const Icon = KPI_ICONS[kpi.key];
   return (
-    <Card className="animate-rise p-5" style={{ animationDelay: `${index * 45}ms` }}>
+    <Card className="group/kpi animate-rise p-5" style={{ animationDelay: `${index * 45}ms` }}>
       <div className="flex items-center justify-between">
         <span className="text-[12.5px] font-medium text-muted-foreground">{kpi.label}</span>
-        <span className={cn("grid size-7 place-items-center rounded-[8px]", KPI_TONES[kpi.key])}>
+        <span className={cn("relative grid size-7 place-items-center rounded-[8px]", KPI_TONES[kpi.key])}>
           <Icon className="size-4" />
+          {onRemove ? (
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={`Remove ${kpi.label} from dashboard`}
+              className="absolute inset-0 grid place-items-center rounded-[8px] border border-border-strong bg-surface text-subtle-foreground opacity-0 shadow-card transition-[opacity,background-color,color] hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/kpi:opacity-100"
+            >
+              <X className="size-3.5" />
+            </button>
+          ) : null}
         </span>
       </div>
       <div className="mt-3 flex items-baseline gap-2.5">

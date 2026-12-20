@@ -40,7 +40,7 @@ admin@opencart.dev / opencart1234
 | Step | Screen | State |
 |---|---|---|
 | A0 | App shell: sidebar, top bar, command palette, theme, auth guard | Done |
-| A1 | Dashboard: KPIs, profit chart, best sellers, weekday activity, repeat rate, Add widget drawer | Done on seeded data |
+| A1 | Dashboard: KPIs, profit chart, best sellers, weekday activity, repeat rate, Add widget drawer with drag-and-drop placement, removable KPI and dashboard widgets | Done on seeded data |
 | A2 | Products: list with search/filter/sort/paging, create, edit, archive | Done |
 | A3 | Orders: list, filters, order page, ship with tracking, refund, packing slip | Done |
 | A4 | Customers: list, profile, history, tags, consent, anonymise. Discounts: codes with live preview | Done |

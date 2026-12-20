@@ -49,7 +49,7 @@ The seller side comes before the storefront because:
 - Multi-store per account.
 - Premium plan and billing. The "Upgrade to Premium" card is a placeholder. It opens a short "coming soon" note. No billing code, no plan checks.
 - Multi-warehouse stock. v1 keeps one stock number per product, plus one optional location name.
-- Custom dashboard widget builder (see §7; v1 has a fixed set plus one "Add widget" drawer stub).
+- Custom dashboard widget board (see §7; drag-and-drop from the "Add widget" modal).
 - AI Assistant with real model calls in v1. The AI is a separate phase (Phase 2) and starts only after A0–A7 are done. See §6.12.
 - Native mobile app.
 - Team roles with fine-grained permissions (v1 has `owner`, `admin`, `support`).
@@ -118,15 +118,18 @@ KPI card rule: green arrow when up, red arrow when down. Show "vs. N last period
 
 #### Add Widget drawer
 
-An overlay that lists optional widgets, each with an icon, a short description, tags and a "Select" button:
+A right-side drawer that lists the dashboard's widgets, each with an illustrated preview, a short description, a tag and a drag handle:
 
-- Visitors by Device — mobile, desktop, tablet split. Tag: Audience Insights.
-- Dashboard Overview — view key metrics in one place. Tag: Performance.
-- Orders Performance — monitor volume, fulfilment, sales. Tag: Operations.
-- Trend Analysis — group customers by behavior. Tag: Strategy.
-- Customer Segmentation — group customers by behavior and demographics.
+- Core cards — Page Views, Visitors, Clicks and Orders. These mirror the KPI row: hovering a KPI card reveals a remove button, and the drawer lists it with a "Drag" pill so it can be dropped back.
+- Traffic Overview — page views, visitors and clicks with period deltas. Tag: Audience Insights.
+- Dashboard Overview — the headline metrics in one card. Tag: Performance.
+- Orders Performance — order volume and conversion. Tag: Operations.
+- Trend Analysis — profit movement against the previous period. Tag: Strategy.
+- Customer Segmentation — retailers, distributors and wholesalers. Tag: Audience.
+- Best Sellers — top products by revenue. Tag: Merchandising.
+- Repeat Customer Rate — repeat buyers against target. Tag: Retention.
 
-v1 behaviour: the drawer opens and closes. "Select" saves the choice to the user's layout. Widgets render from a fixed set. No drag-and-drop in v1.
+Behaviour: a widget is added by dragging its card out of the drawer and dropping it on the dashboard. The drawer slides away while dragging, a placeholder marks where the widget will land (KPI cards return to their row; added widgets slot in with the dashboard cards), and the floating preview follows the cursor; Escape cancels the drag. Cards can also be added with Enter for keyboard users. Placed widgets render live dashboard data inline with the existing dashboard cards — there is no separate widget panel — and can be reordered by dragging their handle or removed from the tile header. The layout and removed cards persist per user.
 
 ### 6.2 Orders
 

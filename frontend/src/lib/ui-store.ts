@@ -7,11 +7,17 @@ type UiState = {
   sidebarCollapsed: boolean;
   mobileSidebarOpen: boolean;
   theme: ThemeMode;
-  selectedWidgets: string[];
+  widgetLayout: string[];
+  removedCards: string[];
   toggleSidebar: () => void;
   setMobileSidebar: (open: boolean) => void;
   setTheme: (theme: ThemeMode) => void;
-  toggleWidget: (id: string) => void;
+  addWidget: (id: string, index?: number) => void;
+  removeWidget: (id: string) => void;
+  moveWidget: (fromIndex: number, toIndex: number) => void;
+  setWidgetLayout: (ids: string[]) => void;
+  removeCard: (id: string) => void;
+  restoreCard: (id: string) => void;
 };
 
 export const useUiStore = create<UiState>()(
@@ -20,23 +26,39 @@ export const useUiStore = create<UiState>()(
       sidebarCollapsed: false,
       mobileSidebarOpen: false,
       theme: "light",
-      selectedWidgets: [],
+      widgetLayout: [],
+      removedCards: [],
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setMobileSidebar: (open) => set({ mobileSidebarOpen: open }),
       setTheme: (theme) => set({ theme }),
-      toggleWidget: (id) =>
-        set((state) => ({
-          selectedWidgets: state.selectedWidgets.includes(id)
-            ? state.selectedWidgets.filter((item) => item !== id)
-            : [...state.selectedWidgets, id],
-        })),
+      addWidget: (id, index) =>
+        set((state) => {
+          if (state.widgetLayout.includes(id)) return state;
+          const next = [...state.widgetLayout];
+          next.splice(Math.min(Math.max(index ?? next.length, 0), next.length), 0, id);
+          return { widgetLayout: next };
+        }),
+      removeWidget: (id) => set((state) => ({ widgetLayout: state.widgetLayout.filter((item) => item !== id) })),
+      moveWidget: (fromIndex, toIndex) =>
+        set((state) => {
+          const next = [...state.widgetLayout];
+          const [moved] = next.splice(fromIndex, 1);
+          if (!moved) return state;
+          next.splice(Math.min(Math.max(toIndex, 0), next.length), 0, moved);
+          return { widgetLayout: next };
+        }),
+      setWidgetLayout: (ids) => set({ widgetLayout: ids }),
+      removeCard: (id) =>
+        set((state) => (state.removedCards.includes(id) ? state : { removedCards: [...state.removedCards, id] })),
+      restoreCard: (id) => set((state) => ({ removedCards: state.removedCards.filter((item) => item !== id) })),
     }),
     {
       name: "opencart.ui",
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,
         theme: state.theme,
-        selectedWidgets: state.selectedWidgets,
+        widgetLayout: state.widgetLayout,
+        removedCards: state.removedCards,
       }),
     },
   ),

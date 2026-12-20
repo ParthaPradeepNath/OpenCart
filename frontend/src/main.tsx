@@ -4,6 +4,7 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
+import { installScrollbarReveal } from "./lib/scrollbar-reveal";
 import { applyTheme, useUiStore } from "./lib/ui-store";
 import "./index.css";
 
@@ -36,6 +37,7 @@ function Root() {
 }
 
 applyTheme(useUiStore.getState().theme);
+installScrollbarReveal();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

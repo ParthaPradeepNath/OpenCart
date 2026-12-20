@@ -20,6 +20,8 @@ export { Download } from "@keyline-icons/react/duotone/icons/download";
 export { FileText } from "@keyline-icons/react/duotone/icons/file-text";
 export { Filter } from "@keyline-icons/react/duotone/icons/filter";
 export { Globe } from "@keyline-icons/react/duotone/icons/globe";
+export { GripVertical } from "@keyline-icons/react/duotone/icons/grip-vertical";
+export { HandPointer } from "@keyline-icons/react/duotone/icons/hand-pointer";
 export { House } from "@keyline-icons/react/duotone/icons/house";
 export { Image } from "@keyline-icons/react/duotone/icons/image";
 export { LayoutDashboard } from "@keyline-icons/react/duotone/icons/layout-dashboard";
