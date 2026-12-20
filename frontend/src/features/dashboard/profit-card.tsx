@@ -119,6 +119,7 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
                 strokeDasharray="5 4"
                 dot={false}
                 activeDot={false}
+                isAnimationActive={false}
               />
               <Area
                 type="monotone"
@@ -128,6 +129,7 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
                 fill="url(#profitFill)"
                 dot={false}
                 activeDot={{ r: 4, strokeWidth: 2.5, stroke: "var(--surface)", fill: "var(--primary)" }}
+                isAnimationActive={false}
               />
             </ComposedChart>
           </ResponsiveContainer>

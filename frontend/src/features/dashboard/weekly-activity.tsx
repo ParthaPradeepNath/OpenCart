@@ -49,7 +49,7 @@ export function WeeklyActivity({ data, peakWeekday, loading }: { data?: WeekdayA
                   );
                 }}
               />
-              <Bar dataKey="visitors" radius={[6, 6, 6, 6]} maxBarSize={26}>
+              <Bar dataKey="visitors" radius={[6, 6, 6, 6]} maxBarSize={26} isAnimationActive={false}>
                 {rows.map((day) => (
                   <Cell key={day.weekday} fill={day.weekday === peakWeekday ? "var(--primary)" : "var(--surface-muted)"} />
                 ))}
