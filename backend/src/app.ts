@@ -6,7 +6,9 @@ import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth";
 import { db } from "./db/client";
 import { env } from "./env";
+import { customerRoutes } from "./routes/customers";
 import { dashboardRoutes } from "./routes/dashboard";
+import { discountRoutes } from "./routes/discounts";
 import { orderRoutes } from "./routes/orders";
 import { productRoutes } from "./routes/products";
 
@@ -95,6 +97,8 @@ export async function buildApp() {
   app.register(dashboardRoutes, { prefix: "/api" });
   app.register(productRoutes, { prefix: "/api" });
   app.register(orderRoutes, { prefix: "/api" });
+  app.register(customerRoutes, { prefix: "/api" });
+  app.register(discountRoutes, { prefix: "/api" });
 
   return app;
 }

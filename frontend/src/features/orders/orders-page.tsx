@@ -272,7 +272,7 @@ export function OrdersPage() {
                     <td className="px-4 py-3 text-right text-[12.5px] text-muted-foreground tabular">{order.itemCount}</td>
                     <td className="px-4 py-3 text-right text-[12.5px] font-medium tabular">{formatCents(order.totalCents)}</td>
                     <td className="px-4 py-3"><StatusBadge status={order.paymentStatus} /></td>
-                    <td className="px-4 py-3"><StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status]} /></td>
+                    <td className="px-4 py-3"><StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status as OrderStatus]} /></td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground">{channelLabel(order.channel)}</td>
                   </tr>
                 ))

@@ -5,6 +5,7 @@ import {
   categories,
   customers,
   dailyMetrics,
+  discounts,
   invoices,
   orderEvents,
   orderItems,
@@ -157,7 +158,7 @@ async function seed() {
 
   await db.execute(sql`truncate table
     ${orderEvents}, ${orderItems}, ${transactions}, ${invoices}, ${orders},
-    ${products}, ${categories}, ${customers}, ${dailyMetrics}
+    ${products}, ${categories}, ${customers}, ${dailyMetrics}, ${discounts}
     restart identity cascade`);
 
   await ensureAdminUser();
@@ -359,6 +360,22 @@ async function seed() {
     paidAt: order.paidAt ?? order.createdAt ?? new Date(),
   }));
   await db.insert(invoices).values(invoiceValues);
+
+  const noteCandidates = customerRows.filter((customer) => customer.segment !== "retailer").slice(0, 8);
+  for (const customer of noteCandidates) {
+    await db.update(customers).set({ notes: "Prefers consolidated monthly invoicing. Ships to the warehouse dock." }).where(sql`${customers.id} = ${customer.id}`);
+  }
+
+  const day = 86_400_000;
+  const now = Date.now();
+  await db.insert(discounts).values([
+    { code: "WELCOME10", type: "percent", value: 10, minSpendCents: 5000, usageLimit: 500, usedCount: 217, perCustomerLimit: 1, firstOrderOnly: true, startsAt: new Date(now - 60 * day), endsAt: new Date(now + 90 * day) },
+    { code: "FREESHIP50", type: "free_shipping", value: 0, minSpendCents: 5000, usageLimit: 1000, usedCount: 488, perCustomerLimit: 3, startsAt: new Date(now - 40 * day), endsAt: new Date(now + 40 * day) },
+    { code: "BULK25", type: "percent", value: 25, minSpendCents: 50000, usageLimit: 100, usedCount: 34, perCustomerLimit: 2, scope: "categories", startsAt: new Date(now - 20 * day), endsAt: new Date(now + 30 * day) },
+    { code: "SAVE20", type: "fixed", value: 2000, minSpendCents: 15000, usageLimit: null as unknown as number, usedCount: 96, perCustomerLimit: 1, startsAt: new Date(now - 90 * day), endsAt: null },
+    { code: "SPRINGSALE", type: "percent", value: 15, minSpendCents: 0, usageLimit: 200, usedCount: 200, perCustomerLimit: 1, startsAt: new Date(now - 120 * day), endsAt: new Date(now - 10 * day), enabled: false },
+    { code: "VIPEARLY", type: "percent", value: 30, minSpendCents: 25000, usageLimit: 50, usedCount: 0, perCustomerLimit: 1, startsAt: new Date(now + 7 * day), endsAt: new Date(now + 21 * day) },
+  ]);
 
   const metricsByDay = new Map<string, { orders: number; revenue: number; cost: number }>();
   orderValues.forEach((order, index) => {

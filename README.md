@@ -43,7 +43,8 @@ admin@opencart.dev / opencart1234
 | A1 | Dashboard: KPIs, profit chart, best sellers, weekday activity, repeat rate, Add widget drawer | Done on seeded data |
 | A2 | Products: list with search/filter/sort/paging, create, edit, archive | Done |
 | A3 | Orders: list, filters, order page, ship with tracking, refund, packing slip | Done |
-| A4–A7 | Customers, discounts, finances, analytics, content, settings, hardening | Placeholder screens |
+| A4 | Customers: list, profile, history, tags, consent, anonymise. Discounts: codes with live preview | Done |
+| A5–A7 | Finances, analytics, content, settings, hardening | Placeholder screens |
 
 The AI Assistant card is a Phase 2 preview (A8). No model calls are made yet.
 

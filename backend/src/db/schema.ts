@@ -29,6 +29,8 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "partially_refunded",
 ]);
 export const customerSegmentEnum = pgEnum("customer_segment", ["retailer", "distributor", "wholesaler"]);
+export const discountTypeEnum = pgEnum("discount_type", ["percent", "fixed", "free_shipping"]);
+export const discountScopeEnum = pgEnum("discount_scope", ["all", "products", "categories"]);
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -142,10 +144,33 @@ export const customers = pgTable(
     segment: customerSegmentEnum("segment").notNull().default("retailer"),
     tags: text("tags").array().notNull().default([]),
     emailOptIn: boolean("email_opt_in").notNull().default(true),
+    notes: text("notes"),
     anonymisedAt: timestamp("anonymised_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("customers_segment_idx").on(table.segment)],
+);
+
+export const discounts = pgTable(
+  "discounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    type: discountTypeEnum("type").notNull().default("percent"),
+    value: integer("value").notNull().default(0),
+    minSpendCents: integer("min_spend_cents").notNull().default(0),
+    usageLimit: integer("usage_limit"),
+    usedCount: integer("used_count").notNull().default(0),
+    perCustomerLimit: integer("per_customer_limit").notNull().default(1),
+    firstOrderOnly: boolean("first_order_only").notNull().default(false),
+    scope: discountScopeEnum("scope").notNull().default("all"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("discounts_enabled_idx").on(table.enabled)],
 );
 
 export const orders = pgTable(

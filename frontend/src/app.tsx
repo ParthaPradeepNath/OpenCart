@@ -3,6 +3,9 @@ import { AppShell } from "@/components/layout/app-shell";
 import { SectionPage } from "@/components/layout/section-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { DashboardPage } from "@/features/dashboard/dashboard-page";
+import { CustomerDetailPage } from "@/features/customers/customer-detail-page";
+import { CustomersPage } from "@/features/customers/customers-page";
+import { DiscountsPage } from "@/features/discounts/discounts-page";
 import { OrderDetailPage } from "@/features/orders/order-detail-page";
 import { OrdersPage } from "@/features/orders/orders-page";
 import { ProductsPage } from "@/features/products/products-page";
@@ -16,18 +19,8 @@ export function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/:id" element={<OrderDetailPage />} />
         <Route path="products" element={<ProductsPage />} />
-        <Route
-          path="customers"
-          element={
-            <SectionPage
-              step="A4"
-              title="Customers"
-              description="Segments, spend and history for everyone who buys."
-              emptyTitle="Customers appear once orders start"
-              emptyDescription="Profiles, segments and order history arrive in build step A4."
-            />
-          }
-        />
+        <Route path="customers" element={<CustomersPage />} />
+        <Route path="customers/:id" element={<CustomerDetailPage />} />
         <Route
           path="content"
           element={
@@ -112,18 +105,7 @@ export function App() {
             />
           }
         />
-        <Route
-          path="discounts"
-          element={
-            <SectionPage
-              step="A4"
-              title="Discounts"
-              description="Codes, rules and usage."
-              emptyTitle="No discount codes yet"
-              emptyDescription="Create percent, fixed and free-shipping codes in build step A4."
-            />
-          }
-        />
+        <Route path="discounts" element={<DiscountsPage />} />
         <Route
           path="settings"
           element={
