@@ -1,0 +1,198 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f3f5f9;
+  --surface: #ffffff;
+  --surface-muted: #f7f8fb;
+  --surface-hover: #f1f3f8;
+  --border: #e9ecf2;
+  --border-strong: #dde1ea;
+  --foreground: #0e1524;
+  --muted-foreground: #6a7488;
+  --subtle-foreground: #97a0b2;
+  --primary: #2c6bfa;
+  --primary-hover: #1d59e6;
+  --primary-foreground: #ffffff;
+  --primary-soft: #ecf2ff;
+  --success: #0f9d58;
+  --success-soft: #e6f6ee;
+  --danger: #e5484d;
+  --danger-soft: #fdecec;
+  --warning: #e08a2e;
+  --warning-soft: #fdf3e5;
+  --violet: #7c5cfc;
+  --violet-soft: #f1edff;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
+  --shadow-pop: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --grid-line: #eef1f6;
+}
+
+.dark {
+  --background: #0a0e16;
+  --surface: #10151f;
+  --surface-muted: #151b27;
+  --surface-hover: #1a2130;
+  --border: #1d2432;
+  --border-strong: #283143;
+  --foreground: #eef2f9;
+  --muted-foreground: #8b95a9;
+  --subtle-foreground: #6b7688;
+  --primary: #5b8cff;
+  --primary-hover: #719cff;
+  --primary-foreground: #07101f;
+  --primary-soft: #16244a;
+  --success: #34c27d;
+  --success-soft: #10281d;
+  --danger: #f26065;
+  --danger-soft: #2c1518;
+  --warning: #eda24d;
+  --warning-soft: #2a2013;
+  --violet: #9b83ff;
+  --violet-soft: #1f1a3d;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -16px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 18px 40px -12px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --grid-line: #1a2130;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-grid-line: var(--grid-line);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--primary) 70%, transparent);
+    outline-offset: 2px;
+  }
+
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 26%, transparent);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 4%, transparent), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-in-right {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes sheet-in-left {
+  from { transform: translateX(-24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.97) translateY(-2px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in { animation: fade-in 180ms ease-out; }
+.animate-sheet-in-right { animation: sheet-in-right 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-sheet-in-left { animation: sheet-in-left 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-pop-in { animation: pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-rise { animation: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
