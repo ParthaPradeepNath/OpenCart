@@ -1,0 +1,25 @@
+import { z } from "zod";
+
+const schema = z.object({
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  BETTER_AUTH_SECRET: z.string().min(16, "BETTER_AUTH_SECRET must be at least 16 characters"),
+  BETTER_AUTH_URL: z.string().url().default("http://localhost:4000"),
+  ADMIN_ORIGIN: z.string().url().default("http://localhost:5173"),
+  PORT: z.coerce.number().int().default(4000),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  SEED_ADMIN_EMAIL: z.string().email().default("admin@opencart.dev"),
+  SEED_ADMIN_PASSWORD: z.string().min(8).default("opencart1234"),
+});
+
+export type Env = z.infer<typeof schema>;
+
+function load(): Env {
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
+    throw new Error(`Invalid environment:\n${issues}\n\nCopy .env.example to .env.local in services/api.`);
+  }
+  return parsed.data;
+}
+
+export const env = load();

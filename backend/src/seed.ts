@@ -1,0 +1,412 @@
+import { sql } from "drizzle-orm";
+import { auth } from "./auth";
+import { db, pool } from "./db/client";
+import {
+  categories,
+  customers,
+  dailyMetrics,
+  invoices,
+  orderEvents,
+  orderItems,
+  orders,
+  products,
+  transactions,
+  user,
+} from "./db/schema";
+import { env } from "./env";
+
+type Rng = () => number;
+
+function mulberry32(seed: number): Rng {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(20261220);
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)] as T;
+const between = (min: number, max: number) => Math.floor(rand() * (max - min + 1)) + min;
+
+const DAYS = 120;
+
+const CATEGORIES = [
+  { name: "Audio", slug: "audio" },
+  { name: "Wearables", slug: "wearables" },
+  { name: "Phones & Tablets", slug: "phones-tablets" },
+  { name: "Computing", slug: "computing" },
+  { name: "Gaming", slug: "gaming" },
+  { name: "Home & Living", slug: "home-living" },
+];
+
+const PRODUCT_NAMES: Record<string, string[]> = {
+  Audio: [
+    "Hybrid Active Noise Cancelling Headphones",
+    "Studio Reference Over-Ear Monitors",
+    "True Wireless Earbuds Pro",
+    "Portable Bluetooth Speaker Mini",
+    "USB-C Desk Microphone",
+    "Hi-Res Audio DAC",
+    "Bone Conduction Sport Headset",
+    "Bookshelf Speakers (Pair)",
+  ],
+  Wearables: [
+    "Titanium Smartwatch Series 9",
+    "Fitness Tracker Band 4",
+    "Sleep Tracking Ring",
+    "GPS Running Watch",
+    "Smart Glasses Lite",
+    "Heart Rate Chest Strap",
+  ],
+  "Phones & Tablets": [
+    "Samsung Galaxy S25 Ultra",
+    "Tablet Air 11-inch",
+    "MagSafe Wireless Charger",
+    "Foldable Phone Case",
+    "USB-C Fast Charger 65W",
+    "Stylus Pen Pro",
+  ],
+  Computing: [
+    "14-inch Ultrabook 32GB",
+    "Mechanical Keyboard TKL",
+    "4K Monitor 27-inch",
+    "USB-C Docking Station",
+    "Ergonomic Vertical Mouse",
+    "Portable SSD 2TB",
+    "Webcam 1080p Pro",
+    "Laptop Stand Aluminium",
+  ],
+  Gaming: [
+    "Xbox Wireless Gaming Controller",
+    "PlayStation DualSense Edge",
+    "Gaming Headset 7.1",
+    "Mechanical Gaming Mouse",
+    "Console Charging Dock",
+    "Streaming Capture Card",
+  ],
+  "Home & Living": [
+    "Ceramic Pour-Over Coffee Set",
+    "Linen Bedding Bundle",
+    "Smart Desk Lamp",
+    "Cast Iron Skillet 12-inch",
+    "Air Purifier Compact",
+    "Walnut Monitor Riser",
+  ],
+};
+
+const FIRST_NAMES = [
+  "Amara", "Liam", "Sofia", "Noah", "Priya", "Mateo", "Chloe", "Ethan", "Zara", "Lucas",
+  "Isla", "Kai", "Nora", "Omar", "Elena", "Theo", "Maya", "Arjun", "Freya", "Diego",
+  "Hana", "Levi", "Ivy", "Ravi", "Clara", "Jonas", "Anika", "Milo", "Layla", "Owen",
+  "Sana", "Felix", "Georgia", "Idris", "Talia", "Marcus", "Nadia", "Silas", "Leah", "Yusuf",
+];
+
+const LAST_NAMES = [
+  "Okafor", "Bennett", "Marchetti", "Whitfield", "Raman", "Alvarez", "Dubois", "Carter",
+  "Haddad", "Silva", "Novak", "Tanaka", "Fischer", "Nakamura", "Oyelaran", "Lindqvist",
+  "Bhatt", "Moreau", "Rivera", "Kowalski", "Adeyemi", "Sato", "Ibrahim", "Larsen",
+];
+
+const CITIES: { city: string; region: string; country: string; postal: string }[] = [
+  { city: "Austin", region: "TX", country: "US", postal: "78701" },
+  { city: "Brooklyn", region: "NY", country: "US", postal: "11201" },
+  { city: "Chicago", region: "IL", country: "US", postal: "60601" },
+  { city: "Portland", region: "OR", country: "US", postal: "97205" },
+  { city: "Bengaluru", region: "KA", country: "IN", postal: "560001" },
+  { city: "Lisbon", region: "LX", country: "PT", postal: "1100-148" },
+  { city: "Toronto", region: "ON", country: "CA", postal: "M5V 2T6" },
+  { city: "Berlin", region: "BE", country: "DE", postal: "10115" },
+];
+
+const CHANNELS = ["online_store", "online_store", "online_store", "marketplace", "instagram", "manual"] as const;
+
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+
+function dayOffset(daysAgo: number): Date {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() - daysAgo);
+  date.setUTCHours(between(6, 22), between(0, 59), between(0, 59), 0);
+  return date;
+}
+
+async function ensureAdminUser() {
+  const existing = await db.select().from(user).where(sql`${user.email} = ${env.SEED_ADMIN_EMAIL}`).limit(1);
+  if (existing.length === 0) {
+    await auth.api.signUpEmail({
+      body: {
+        name: "Partha Pradeep",
+        email: env.SEED_ADMIN_EMAIL,
+        password: env.SEED_ADMIN_PASSWORD,
+      },
+    });
+  }
+  await db.update(user).set({ role: "owner" }).where(sql`${user.email} = ${env.SEED_ADMIN_EMAIL}`);
+}
+
+async function seed() {
+  console.log("Seeding OpenCart admin data…");
+
+  await db.execute(sql`truncate table
+    ${orderEvents}, ${orderItems}, ${transactions}, ${invoices}, ${orders},
+    ${products}, ${categories}, ${customers}, ${dailyMetrics}
+    restart identity cascade`);
+
+  await ensureAdminUser();
+
+  const categoryRows = await db
+    .insert(categories)
+    .values(CATEGORIES.map((c) => ({ name: c.name, slug: c.slug })))
+    .returning();
+  const categoryByName = new Map(categoryRows.map((c) => [c.name, c]));
+
+  const productValues = CATEGORIES.flatMap((category) => {
+    const names = PRODUCT_NAMES[category.name] ?? [];
+    return names.map((name, index) => {
+      const price = between(19, 1299) * 100 + 99;
+      const cost = Math.round(price * (0.42 + rand() * 0.2));
+      return {
+        sku: `${category.slug.slice(0, 2).toUpperCase()}-${String(83000 + index + between(0, 400)).padStart(5, "0")}-${between(10, 99)}`,
+        name,
+        slug: slugify(name),
+        description: `${name} from the ${category.name} collection. Ships in 2 business days with a 30-day return window.`,
+        categoryId: categoryByName.get(category.name)?.id ?? null,
+        priceCents: price,
+        compareAtCents: rand() > 0.7 ? Math.round(price * 1.18) : null,
+        costCents: cost,
+        stock: between(0, 420),
+        lowStockThreshold: 12,
+        weightGrams: between(180, 4200),
+        status: (rand() > 0.12 ? "active" : "draft") as "active" | "draft",
+        imageUrl: null as string | null,
+        tags: [category.name.toLowerCase().split(" ")[0] ?? "general"],
+        rating: Number((3.6 + rand() * 1.4).toFixed(1)),
+      };
+    });
+  });
+
+  const productRows = await db.insert(products).values(productValues).returning();
+  const buyable = productRows.filter((p) => p.status === "active");
+
+  const customerValues = Array.from({ length: 160 }, () => {
+    const first = pick(FIRST_NAMES);
+    const last = pick(LAST_NAMES);
+    const roll = rand();
+    const segment = roll > 0.86 ? "wholesaler" : roll > 0.62 ? "distributor" : "retailer";
+    const handle = `${first}.${last}${between(10, 999)}`.toLowerCase();
+    return {
+      name: `${first} ${last}`,
+      email: `${handle}@${pick(["gmail.com", "outlook.com", "proton.me", "hey.com"])}`,
+      phone: `+1 ${between(200, 989)} ${between(100, 999)} ${between(1000, 9999)}`,
+      segment: segment as "retailer" | "distributor" | "wholesaler",
+      tags: (rand() > 0.75 ? ["vip"] : []) as string[],
+      emailOptIn: rand() > 0.2,
+      createdAt: dayOffset(between(20, 400)),
+    };
+  });
+  const customerRows = await db.insert(customers).values(customerValues).returning();
+
+  let orderCounter = 10480;
+  const orderValues: (typeof orders.$inferInsert)[] = [];
+  const orderCosts: number[] = [];
+  const itemsByOrder: { index: number; items: (typeof orderItems.$inferInsert)[] }[] = [];
+
+  for (let daysAgo = DAYS - 1; daysAgo >= 0; daysAgo -= 1) {
+    const trend = 1 + (DAYS - daysAgo) / DAYS * 0.55;
+    const weekendBoost = [0, 6].includes(new Date(dayOffset(daysAgo)).getUTCDay()) ? 1.25 : 1;
+    const count = Math.max(1, Math.round(between(4, 9) * trend * weekendBoost));
+
+    for (let n = 0; n < count; n += 1) {
+      const customer = pick(customerRows);
+      const createdAt = dayOffset(daysAgo);
+      const statusRoll = rand();
+      let status: typeof orders.$inferInsert.status;
+      let paymentStatus: typeof orders.$inferInsert.paymentStatus;
+      if (daysAgo > 12) {
+        status = statusRoll > 0.94 ? "refunded" : statusRoll > 0.9 ? "cancelled" : statusRoll > 0.32 ? "delivered" : "shipped";
+        paymentStatus = status === "refunded" ? "refunded" : status === "cancelled" ? "failed" : "paid";
+      } else if (daysAgo > 3) {
+        status = statusRoll > 0.85 ? "delivered" : "shipped";
+        paymentStatus = "paid";
+      } else if (daysAgo > 0) {
+        status = statusRoll > 0.45 ? "paid" : statusRoll > 0.2 ? "shipped" : "pending_payment";
+        paymentStatus = status === "pending_payment" ? "pending" : "paid";
+      } else {
+        status = statusRoll > 0.5 ? "paid" : "pending_payment";
+        paymentStatus = status === "paid" ? "paid" : "pending";
+      }
+
+      const lineCount = between(1, 3);
+      const chosen = new Set<string>();
+      const items: (typeof orderItems.$inferInsert)[] = [];
+      let subtotal = 0;
+      let cost = 0;
+      for (let line = 0; line < lineCount; line += 1) {
+        const product = pick(buyable);
+        if (chosen.has(product.id)) continue;
+        chosen.add(product.id);
+        const qty = between(1, 3);
+        subtotal += product.priceCents * qty;
+        cost += (product.costCents ?? 0) * qty;
+        items.push({
+          orderId: "",
+          productId: product.id,
+          name: product.name,
+          sku: product.sku,
+          qty,
+          unitPriceCents: product.priceCents,
+          unitCostCents: product.costCents ?? 0,
+        });
+      }
+      const shipping = subtotal > 15000 ? 0 : 1295;
+      const tax = Math.round(subtotal * 0.08);
+      const address = pick(CITIES);
+      const orderIndex = orderValues.length;
+      orderCounter += between(1, 3);
+
+      orderValues.push({
+        orderNo: `#${orderCounter}`,
+        customerId: customer.id,
+        status,
+        paymentStatus,
+        channel: pick(CHANNELS),
+        subtotalCents: subtotal,
+        shippingCents: shipping,
+        taxCents: tax,
+        totalCents: subtotal + shipping + tax,
+        shippingAddress: {
+          line1: `${between(12, 980)} ${pick(["Maple", "Cedar", "Pine", "Harbor", "Union"])} St`,
+          city: address.city,
+          region: address.region,
+          postalCode: address.postal,
+          country: address.country,
+        },
+        createdAt,
+        paidAt: paymentStatus === "paid" ? createdAt : null,
+        shippedAt: ["shipped", "delivered"].includes(status) ? new Date(createdAt.getTime() + 86_400_000 * 2) : null,
+        deliveredAt: status === "delivered" ? new Date(createdAt.getTime() + 86_400_000 * 5) : null,
+        updatedAt: createdAt,
+      });
+      itemsByOrder.push({ index: orderIndex, items });
+      orderCosts[orderIndex] = cost;
+    }
+  }
+
+  const orderRows = await db.insert(orders).values(orderValues).returning({ id: orders.id, orderNo: orders.orderNo });
+
+  const allItems: (typeof orderItems.$inferInsert)[] = [];
+  for (const group of itemsByOrder) {
+    const order = orderRows[group.index];
+    if (!order) continue;
+    for (const item of group.items) allItems.push({ ...item, orderId: order.id });
+  }
+  await db.insert(orderItems).values(allItems);
+
+  const eventValues: (typeof orderEvents.$inferInsert)[] = [];
+  orderValues.forEach((order, index) => {
+    const orderId = orderRows[index]?.id;
+    if (!orderId) return;
+    eventValues.push({ orderId, type: "order.created", message: "Order placed", createdAt: order.createdAt });
+    if (order.paymentStatus === "paid") {
+      eventValues.push({ orderId, type: "payment.succeeded", message: "Payment captured", createdAt: order.paidAt ?? order.createdAt });
+    }
+    if (order.shippedAt) {
+      eventValues.push({ orderId, type: "order.shipped", message: "Marked as shipped", createdAt: order.shippedAt });
+    }
+    if (order.deliveredAt) {
+      eventValues.push({ orderId, type: "order.delivered", message: "Delivered to customer", createdAt: order.deliveredAt });
+    }
+    if (order.status === "refunded") {
+      eventValues.push({ orderId, type: "order.refunded", message: "Refund issued", createdAt: order.createdAt });
+    }
+  });
+  await db.insert(orderEvents).values(eventValues);
+
+  const paidOrderIndices = orderValues
+    .map((order, index) => ({ order, index }))
+    .filter(({ order }) => order.paymentStatus === "paid");
+
+  const transactionValues: (typeof transactions.$inferInsert)[] = paidOrderIndices.map(({ order, index }, n) => {
+    const amount = order.totalCents;
+    const fee = Math.round(amount * 0.029) + 30;
+    return {
+      orderId: orderRows[index]?.id ?? "",
+      provider: "stripe",
+      providerRef: `pi_3${between(100000, 999999)}${n}`,
+      amountCents: amount,
+      feeCents: fee,
+      netCents: amount - fee,
+      status: "succeeded",
+      createdAt: order.createdAt ?? new Date(),
+    };
+  });
+  await db.insert(transactions).values(transactionValues);
+
+  const invoiceValues: (typeof invoices.$inferInsert)[] = paidOrderIndices.slice(0, 150).map(({ order, index }, n) => ({
+    invoiceNo: `INV-2026-${String(1000 + n)}`,
+    orderId: orderRows[index]?.id ?? "",
+    status: "paid",
+    totalCents: order.totalCents,
+    issuedAt: order.createdAt ?? new Date(),
+    paidAt: order.paidAt ?? order.createdAt ?? new Date(),
+  }));
+  await db.insert(invoices).values(invoiceValues);
+
+  const metricsByDay = new Map<string, { orders: number; revenue: number; cost: number }>();
+  orderValues.forEach((order, index) => {
+    const dayKey = order.createdAt?.toISOString().slice(0, 10);
+    if (!dayKey) return;
+    const bucket = metricsByDay.get(dayKey) ?? { orders: 0, revenue: 0, cost: 0 };
+    bucket.orders += 1;
+    if (order.paymentStatus === "paid") {
+      bucket.revenue += order.totalCents;
+      bucket.cost += orderCosts[index] ?? 0;
+    }
+    metricsByDay.set(dayKey, bucket);
+  });
+
+  const metricValues: (typeof dailyMetrics.$inferInsert)[] = [];
+  for (let daysAgo = DAYS - 1; daysAgo >= 0; daysAgo -= 1) {
+    const day = dayOffset(daysAgo);
+    const dayKey = day.toISOString().slice(0, 10);
+    const bucket = metricsByDay.get(dayKey) ?? { orders: 0, revenue: 0, cost: 0 };
+    const trend = 1 + (DAYS - daysAgo) / DAYS * 0.6;
+    const weekend = [0, 6].includes(day.getUTCDay()) ? 1.18 : 1;
+    const visitors = Math.round(between(1750, 2400) * trend * weekend);
+    metricValues.push({
+      day: dayKey,
+      pageViews: Math.round(visitors * (2.5 + rand() * 0.6)),
+      visitors,
+      clicks: Math.round(visitors * (0.4 + rand() * 0.12)),
+      orderCount: bucket.orders,
+      revenueCents: bucket.revenue,
+      profitCents: Math.max(0, bucket.revenue - bucket.cost),
+      newCustomers: between(3, 16),
+    });
+  }
+  await db.insert(dailyMetrics).values(metricValues);
+
+  console.log(
+    `Seeded ${productRows.length} products, ${customerRows.length} customers, ${orderRows.length} orders across ${DAYS} days.`,
+  );
+  console.log(`Owner login: ${env.SEED_ADMIN_EMAIL} / ${env.SEED_ADMIN_PASSWORD}`);
+}
+
+seed()
+  .then(async () => {
+    await pool.end();
+    process.exit(0);
+  })
+  .catch(async (error) => {
+    console.error(error);
+    await pool.end();
+    process.exit(1);
+  });
