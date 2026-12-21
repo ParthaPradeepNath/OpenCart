@@ -60,12 +60,12 @@ function ImageColumn({ shots, direction, duration }: { shots: Shot[]; direction:
   );
 }
 
-export function LoginPage() {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+export function AuthPage({ mode }: { mode: "login" | "signup" }) {
+  const signup = mode === "signup";
   const [role, setRole] = useState<SignupRole>("seller");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState<string>(DEMO.seller.email);
-  const [password, setPassword] = useState<string>(DEMO.seller.password);
+  const [email, setEmail] = useState<string>(signup ? "" : DEMO.seller.email);
+  const [password, setPassword] = useState<string>(signup ? "" : DEMO.seller.password);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -76,19 +76,6 @@ export function LoginPage() {
     if (mode === "login") {
       setEmail(DEMO[next].email);
       setPassword(DEMO[next].password);
-    }
-  };
-
-  const switchMode = (next: "login" | "signup") => {
-    setMode(next);
-    setError(null);
-    if (next === "signup") {
-      setEmail("");
-      setPassword("");
-      setName("");
-    } else {
-      setEmail(DEMO[role].email);
-      setPassword(DEMO[role].password);
     }
   };
 
@@ -136,8 +123,6 @@ export function LoginPage() {
   const fieldClass =
     "h-11 rounded-[12px] border-[#e5e8ed] bg-white pl-10 text-[13.5px] text-[#0c101b] shadow-[0_1px_2px_rgba(16,24,40,0.04)] placeholder:text-[#98a1b2] focus:border-[#2c6bfa]/60 focus:ring-[#2c6bfa]/12";
 
-  const signup = mode === "signup";
-
   return (
     <div className="grid min-h-screen bg-[#07080a] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div className="relative hidden overflow-hidden bg-[#07080a] lg:block">
@@ -169,14 +154,13 @@ export function LoginPage() {
 
             <div className="inline-flex rounded-full bg-[#f1f2f5] p-1 ring-1 ring-inset ring-[#e7e9ee]">
               {[
-                { value: "login" as const, label: "Login", icon: LogIn },
-                { value: "signup" as const, label: "Sign Up", icon: UserPlus },
+                { value: "login" as const, label: "Login", icon: LogIn, href: "/login" },
+                { value: "signup" as const, label: "Sign Up", icon: UserPlus, href: "/signup" },
               ].map((tab) => (
-                <button
+                <a
                   key={tab.value}
-                  type="button"
-                  onClick={() => switchMode(tab.value)}
-                  aria-pressed={mode === tab.value}
+                  href={tab.href}
+                  aria-current={mode === tab.value ? "page" : undefined}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
                     mode === tab.value ? "bg-white text-[#0c101b] shadow-[0_1px_2px_rgba(16,24,40,0.12)]" : "text-[#667085] hover:text-[#0c101b]",
@@ -184,7 +168,7 @@ export function LoginPage() {
                 >
                   <tab.icon className="size-[15px]" />
                   {tab.label}
-                </button>
+                </a>
               ))}
             </div>
 
@@ -351,13 +335,12 @@ export function LoginPage() {
 
             <p className="mt-6 text-center text-[12px] text-[#667085]">
               {signup ? "Already have an account?" : "Don’t have an account yet?"}{" "}
-              <button
-                type="button"
-                onClick={() => switchMode(signup ? "login" : "signup")}
+              <a
+                href={signup ? "/login" : "/signup"}
                 className="font-semibold text-[#0c101b] underline decoration-[#c6ccd8] decoration-1 underline-offset-2 transition-colors hover:text-[#2c6bfa] hover:decoration-[#2c6bfa]"
               >
                 {signup ? "Log in" : "Sign up"}
-              </button>
+              </a>
             </p>
           </div>
         </div>

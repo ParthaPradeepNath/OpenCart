@@ -33,7 +33,8 @@ bun run dev                                  # store :5173, admin :5174, api :40
 Everything is served from **http://127.0.0.1:5173**:
 
 - `/` — storefront. Browse, add to bag, check out as a guest.
-- `/login` — one login with Buyer and Seller tabs.
+- `/login` — sign in; `/signup` — create a Seller or Buyer account. Both use the same
+design, with links between them.
 - `/admin` — dashboard; sellers land here after signing in (`admin@opencart.dev / opencart1234`).
 - The admin app also runs standalone on `:5174/admin/` for isolated work; in dev the storefront
   proxies `/admin` to it, so sellers never leave port 5173.
