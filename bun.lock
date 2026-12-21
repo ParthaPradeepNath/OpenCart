@@ -76,10 +76,13 @@
       "version": "0.0.1",
       "dependencies": {
         "@fontsource-variable/inter": "^5.2.8",
+        "@keyline-icons/react": "^3.9.1",
         "@opencart/shared": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
+        "better-auth": "^1.7.31",
         "clsx": "^2.1.1",
         "motion": "^14.14.0",
+        "notch-toast": "^0.2.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-router-dom": "^7.18.8",

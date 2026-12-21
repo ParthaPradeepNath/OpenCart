@@ -186,3 +186,76 @@
     scroll-behavior: auto;
   }
 }
+
+@keyframes login-column-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+@keyframes login-column-down {
+  from {
+    transform: translate3d(0, -50%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.login-column {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.login-column-up {
+  animation-name: login-column-up;
+}
+.login-column-down {
+  animation-name: login-column-down;
+}
+
+.login-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.login-edge-top,
+.login-edge-bottom {
+  left: 0;
+  right: 0;
+  height: 26%;
+}
+.login-edge-top {
+  top: 0;
+  background: linear-gradient(to bottom, #07080a 4%, rgba(7, 8, 10, 0) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+}
+.login-edge-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, #07080a 4%, rgba(7, 8, 10, 0) 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 30%, transparent 100%);
+}
+.login-form-frame {
+  border: 1px solid #475569;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.35),
+    0 20px 40px -18px rgba(0, 0, 0, 0.9),
+    0 0 30px rgba(255, 255, 255, 0.09),
+    0 0 80px rgba(255, 255, 255, 0.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-column {
+    animation: none;
+  }
+}

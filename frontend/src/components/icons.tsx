@@ -1,3 +1,13 @@
+export { Eye } from "@keyline-icons/react/duotone/icons/eye";
+export { EyeOff } from "@keyline-icons/react/duotone/icons/eye-off";
+export { Lock } from "@keyline-icons/react/duotone/icons/lock";
+export { LogIn } from "@keyline-icons/react/duotone/icons/log-in";
+export { Mail } from "@keyline-icons/react/duotone/icons/mail";
+export { ShoppingBag } from "@keyline-icons/react/duotone/icons/shopping-bag";
+export { Store } from "@keyline-icons/react/duotone/icons/store";
+export { User } from "@keyline-icons/react/duotone/icons/user";
+export { UserPlus } from "@keyline-icons/react/duotone/icons/user-plus";
+
 import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -150,14 +160,6 @@ export const Quote = (props: IconProps) => (
   <svg {...base(props)}>
     <path d="M9.5 6.5C6.5 8 5 10.3 5 13.2c0 2.4 1.3 4.3 3.4 4.3 1.8 0 3.1-1.3 3.1-3.1 0-1.7-1.2-3-2.9-3-.2 0-.4 0-.6.1.3-1.6 1.3-2.9 2.9-3.9" />
     <path d="M18.5 6.5C15.5 8 14 10.3 14 13.2c0 2.4 1.3 4.3 3.4 4.3 1.8 0 3.1-1.3 3.1-3.1 0-1.7-1.2-3-2.9-3-.2 0-.4 0-.6.1.3-1.6 1.3-2.9 2.9-3.9" />
-  </svg>
-);
-
-export const Store = (props: IconProps) => (
-  <svg {...base(props)}>
-    <path d="M4 9.5V20h16V9.5" />
-    <path d="M3.5 9.5 5.5 4h13l2 5.5a2.4 2.4 0 0 1-4.2 2.3 2.4 2.4 0 0 1-4.3 0 2.4 2.4 0 0 1-4.3 0 2.4 2.4 0 0 1-4.2-2.3Z" />
-    <path d="M10 20v-5h4v5" />
   </svg>
 );
 

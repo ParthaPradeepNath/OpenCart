@@ -19,10 +19,13 @@ function ScrollToTop() {
 }
 
 export function App() {
+  const { pathname } = useLocation();
+  const bare = pathname === "/login";
+
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <ScrollToTop />
-      <SiteHeader />
+      {bare ? null : <SiteHeader />}
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -34,8 +37,8 @@ export function App() {
           <Route path="*" element={<HomePage />} />
         </Routes>
       </main>
-      <SiteFooter />
-      <CartDrawer />
+      {bare ? null : <SiteFooter />}
+      {bare ? null : <CartDrawer />}
     </div>
   );
 }
