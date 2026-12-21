@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bag, Menu, Search, X } from "@/components/icons";
+import { BrandMark } from "@/components/brand";
 import { useCart } from "@/lib/cart";
 import { isStaff, signOut, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
@@ -62,9 +63,7 @@ export function SiteHeader() {
           </button>
 
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-[11px] bg-accent text-white shadow-[0_6px_16px_-8px_rgba(44,107,250,0.9)]">
-              <Bag className="size-[18px]" />
-            </span>
+            <BrandMark size={34} />
             <span className="display text-[23px] leading-none tracking-[-0.03em]">OpenCart</span>
           </Link>
 
