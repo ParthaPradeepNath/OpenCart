@@ -78,7 +78,12 @@ export const checkoutSchema = z.object({
     country: z.string().trim().min(2).max(80).default("India"),
   }),
   items: z
-    .array(z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        productId: z.string().uuid(),
+        qty: z.number().int().min(1).max(20),
+      })
+    )
     .min(1, "Your bag is empty")
     .max(40),
   shippingMethod: z.enum(SHIPPING_METHODS).default("standard"),
@@ -153,6 +158,8 @@ export type StoreOrderView = {
   shippedAt: string | null;
   deliveredAt: string | null;
   items: StoreOrderLine[];
+  invoiceNo: string | null;
+  invoiceIssuedAt: string | null;
   events: StoreOrderEvent[];
 };
 

@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "better-writing": {
+      "commit": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "computedHash": "42090d5cf8a45f9981f7637635c7bd684e2de4d96c422f30ed6cd35f70b0400c",
+      "skillPath": "skills/better-writing/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -29,6 +29,8 @@ export { Truck } from "@keyline-icons/react/duotone/icons/truck";
 export { ShieldCheck as Shield } from "@keyline-icons/react/duotone/icons/shield-check";
 export { RotateCcw as Rotate } from "@keyline-icons/react/duotone/icons/rotate-ccw";
 export { Sparkle } from "@keyline-icons/react/duotone/icons/sparkle";
+export { SunMedium as Sun } from "@keyline-icons/react/duotone/icons/sun-medium";
+export { CircleMoon as Moon } from "@keyline-icons/react/duotone/icons/circle-moon";
 export { Sparkles } from "@keyline-icons/react/duotone/icons/sparkles";
 export { Quote } from "@keyline-icons/react/duotone/icons/quote";
 export { MapPin } from "@keyline-icons/react/duotone/icons/map-pin";
@@ -37,6 +39,7 @@ export { Banknote } from "@keyline-icons/react/duotone/icons/banknote";
 export { Package } from "@keyline-icons/react/duotone/icons/package";
 export { Receipt } from "@keyline-icons/react/duotone/icons/receipt";
 export { Clock } from "@keyline-icons/react/duotone/icons/clock";
+export { Printer } from "@keyline-icons/react/duotone/icons/printer";
 
 export { Headphones } from "@keyline-icons/react/duotone/icons/headphones";
 export { Watch } from "@keyline-icons/react/duotone/icons/watch";
@@ -47,3 +50,12 @@ export { Lamp } from "@keyline-icons/react/duotone/icons/lamp";
 
 export const Star = ({ filled = true, ...props }: SVGProps<SVGSVGElement> & { filled?: boolean }) =>
   filled ? <StarFilled {...props} /> : <StarOutline {...props} />;
+
+export { Tag } from "@keyline-icons/react/duotone/icons/tag";
+export { Heart as HeartOutline } from "@keyline-icons/react/duotone/icons/heart";
+export { Heart as HeartFilled } from "@keyline-icons/react/fill/icons/heart";
+
+export { Bell } from "@keyline-icons/react/duotone/icons/bell";
+export { Settings } from "@keyline-icons/react/duotone/icons/settings";
+
+export { LogOut } from "@keyline-icons/react/duotone/icons/log-out";

@@ -1,37 +1,26 @@
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
+import { fromNodeHeaders } from "better-auth/node";
 import { sql } from "drizzle-orm";
 import Fastify from "fastify";
-import { fromNodeHeaders } from "better-auth/node";
+
 import { auth } from "./auth";
+import { appConfig } from "./config/app";
 import { db } from "./db/client";
 import { env } from "./env";
+import { registerSessionMiddleware } from "./middleware/session";
 import { accountRoutes } from "./routes/account";
 import { aiRoutes } from "./routes/ai";
 import { analyticsRoutes } from "./routes/analytics";
 import { contentRoutes } from "./routes/content";
-import { customerRoutes } from "./routes/customers";
+import { customersRoutes as customerRoutes } from "./routes/customers";
 import { dashboardRoutes } from "./routes/dashboard";
-import { discountRoutes } from "./routes/discounts";
-import { financeRoutes } from "./routes/finances";
+import { discountsRoutes as discountRoutes } from "./routes/discounts";
+import { financesRoutes as financeRoutes } from "./routes/finances";
+import { ordersRoutes as orderRoutes } from "./routes/orders";
+import { productsRoutes as productRoutes } from "./routes/products";
 import { settingsRoutes } from "./routes/settings";
-import { orderRoutes } from "./routes/orders";
 import { storeRoutes } from "./routes/store";
-import { productRoutes } from "./routes/products";
-
-export type SessionUser = {
-  id: string;
-  name: string;
-  email: string;
-  image?: string | null;
-  role: string;
-};
-
-declare module "fastify" {
-  interface FastifyRequest {
-    sessionUser?: SessionUser;
-  }
-}
 
 export async function buildApp() {
   const app = Fastify({
@@ -39,12 +28,12 @@ export async function buildApp() {
       level: env.NODE_ENV === "development" ? "info" : "warn",
       transport: env.NODE_ENV === "development" ? undefined : undefined,
     },
-    trustProxy: true,
+    trustProxy: appConfig.trustProxy,
   });
 
   await app.register(cookie);
   await app.register(cors, {
-    origin: [env.ADMIN_ORIGIN],
+    origin: appConfig.corsOrigins,
     credentials: true,
   });
 
@@ -52,7 +41,10 @@ export async function buildApp() {
     method: ["GET", "POST"],
     url: "/api/auth/*",
     async handler(request, reply) {
-      const url = new URL(request.url, `http://${request.headers.host ?? "localhost:4000"}`);
+      const url = new URL(
+        request.url,
+        `http://${request.headers.host ?? "localhost:4000"}`
+      );
       const body =
         request.body === undefined
           ? undefined
@@ -85,23 +77,7 @@ export async function buildApp() {
     return { status: "ok", uptime: process.uptime() };
   });
 
-  app.addHook("onRequest", async (request, reply) => {
-    const url = request.url;
-    if (!url.startsWith("/api/")) return;
-    if (url.startsWith("/api/auth/") || url.startsWith("/api/health") || url.startsWith("/api/store/")) return;
-
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) {
-      return reply.code(401).send({ error: { message: "Not signed in" } });
-    }
-    request.sessionUser = session.user as SessionUser;
-
-    const buyerOnly = request.sessionUser.role === "customer";
-    const allowedForBuyers = url.startsWith("/api/account") || url.startsWith("/api/me");
-    if (buyerOnly && !allowedForBuyers) {
-      return reply.code(403).send({ error: { message: "This account can only use the buyer portal" } });
-    }
-  });
+  registerSessionMiddleware(app);
 
   app.get("/api/me", async (request) => {
     return { user: request.sessionUser };

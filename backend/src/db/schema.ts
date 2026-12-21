@@ -9,10 +9,15 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const productStatusEnum = pgEnum("product_status", ["draft", "active", "archived"]);
+export const productStatusEnum = pgEnum("product_status", [
+  "draft",
+  "active",
+  "archived",
+]);
 export const orderStatusEnum = pgEnum("order_status", [
   "pending_payment",
   "paid",
@@ -28,10 +33,25 @@ export const paymentStatusEnum = pgEnum("payment_status", [
   "refunded",
   "partially_refunded",
 ]);
-export const customerSegmentEnum = pgEnum("customer_segment", ["retailer", "distributor", "wholesaler"]);
-export const discountTypeEnum = pgEnum("discount_type", ["percent", "fixed", "free_shipping"]);
-export const discountScopeEnum = pgEnum("discount_scope", ["all", "products", "categories"]);
-export const contentStatusEnum = pgEnum("content_status", ["draft", "published"]);
+export const customerSegmentEnum = pgEnum("customer_segment", [
+  "retailer",
+  "distributor",
+  "wholesaler",
+]);
+export const discountTypeEnum = pgEnum("discount_type", [
+  "percent",
+  "fixed",
+  "free_shipping",
+]);
+export const discountScopeEnum = pgEnum("discount_scope", [
+  "all",
+  "products",
+  "categories",
+]);
+export const contentStatusEnum = pgEnum("content_status", [
+  "draft",
+  "published",
+]);
 export const contentKindEnum = pgEnum("content_kind", ["page", "post"]);
 
 export const user = pgTable("user", {
@@ -41,8 +61,12 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   role: text("role").notNull().default("support"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const session = pgTable(
@@ -51,15 +75,19 @@ export const session = pgTable(
     id: text("id").primaryKey(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
   },
-  (table) => [index("session_user_id_idx").on(table.userId)],
+  (table) => [index("session_user_id_idx").on(table.userId)]
 );
 
 export const account = pgTable(
@@ -74,14 +102,22 @@ export const account = pgTable(
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", {
+      withTimezone: true,
+    }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
+      withTimezone: true,
+    }),
     scope: text("scope"),
     password: text("password"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("account_user_id_idx").on(table.userId)],
+  (table) => [index("account_user_id_idx").on(table.userId)]
 );
 
 export const verification = pgTable(
@@ -91,10 +127,14 @@ export const verification = pgTable(
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("verification_identifier_idx").on(table.identifier)],
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
 export const categories = pgTable("categories", {
@@ -102,7 +142,9 @@ export const categories = pgTable("categories", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   parentId: uuid("parent_id"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const products = pgTable(
@@ -113,7 +155,9 @@ export const products = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
     description: text("description").notNull().default(""),
-    categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
+    categoryId: uuid("category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
     priceCents: integer("price_cents").notNull(),
     compareAtCents: integer("compare_at_cents"),
     costCents: integer("cost_cents"),
@@ -127,13 +171,17 @@ export const products = pgTable(
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
     rating: real("rating").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     index("products_status_idx").on(table.status),
     index("products_category_idx").on(table.categoryId),
-  ],
+  ]
 );
 
 export const customers = pgTable(
@@ -148,9 +196,11 @@ export const customers = pgTable(
     emailOptIn: boolean("email_opt_in").notNull().default(true),
     notes: text("notes"),
     anonymisedAt: timestamp("anonymised_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("customers_segment_idx").on(table.segment)],
+  (table) => [index("customers_segment_idx").on(table.segment)]
 );
 
 export const discounts = pgTable(
@@ -166,13 +216,19 @@ export const discounts = pgTable(
     perCustomerLimit: integer("per_customer_limit").notNull().default(1),
     firstOrderOnly: boolean("first_order_only").notNull().default(false),
     scope: discountScopeEnum("scope").notNull().default("all"),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+    startsAt: timestamp("starts_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     enabled: boolean("enabled").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("discounts_enabled_idx").on(table.enabled)],
+  (table) => [index("discounts_enabled_idx").on(table.enabled)]
 );
 
 export const orders = pgTable(
@@ -180,9 +236,13 @@ export const orders = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     orderNo: text("order_no").notNull().unique(),
-    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    customerId: uuid("customer_id").references(() => customers.id, {
+      onDelete: "set null",
+    }),
     status: orderStatusEnum("status").notNull().default("pending_payment"),
-    paymentStatus: paymentStatusEnum("payment_status").notNull().default("pending"),
+    paymentStatus: paymentStatusEnum("payment_status")
+      .notNull()
+      .default("pending"),
     channel: text("channel").notNull().default("online_store"),
     subtotalCents: integer("subtotal_cents").notNull(),
     shippingCents: integer("shipping_cents").notNull().default(0),
@@ -194,17 +254,21 @@ export const orders = pgTable(
     notes: text("notes"),
     fraudScore: integer("fraud_score"),
     fraudFlagged: boolean("fraud_flagged").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     shippedAt: timestamp("shipped_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     index("orders_created_at_idx").on(table.createdAt),
     index("orders_status_idx").on(table.status),
     index("orders_customer_idx").on(table.customerId),
-  ],
+  ]
 );
 
 export type ShippingAddress = {
@@ -223,7 +287,9 @@ export const orderItems = pgTable(
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
-    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    productId: uuid("product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
     name: text("name").notNull(),
     sku: text("sku").notNull(),
     qty: integer("qty").notNull(),
@@ -233,7 +299,7 @@ export const orderItems = pgTable(
   (table) => [
     index("order_items_order_idx").on(table.orderId),
     index("order_items_product_idx").on(table.productId),
-  ],
+  ]
 );
 
 export const orderEvents = pgTable(
@@ -247,51 +313,81 @@ export const orderEvents = pgTable(
     message: text("message").notNull(),
     actorId: text("actor_id"),
     payload: jsonb("payload").$type<Record<string, unknown>>(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("order_events_order_idx").on(table.orderId)],
+  (table) => [index("order_events_order_idx").on(table.orderId)]
 );
 
 export const transactions = pgTable(
   "transactions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+    orderId: uuid("order_id").references(() => orders.id, {
+      onDelete: "set null",
+    }),
     provider: text("provider").notNull().default("stripe"),
     providerRef: text("provider_ref").notNull(),
     amountCents: integer("amount_cents").notNull(),
     feeCents: integer("fee_cents").notNull().default(0),
     netCents: integer("net_cents").notNull(),
     status: text("status").notNull().default("succeeded"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("transactions_order_idx").on(table.orderId)],
+  (table) => [index("transactions_order_idx").on(table.orderId)]
 );
 
 export const invoices = pgTable("invoices", {
   id: uuid("id").primaryKey().defaultRandom(),
   invoiceNo: text("invoice_no").notNull().unique(),
-  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  orderId: uuid("order_id").references(() => orders.id, {
+    onDelete: "set null",
+  }),
   status: text("status").notNull().default("open"),
   totalCents: integer("total_cents").notNull(),
-  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  issuedAt: timestamp("issued_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
   dueAt: timestamp("due_at", { withTimezone: true }),
   paidAt: timestamp("paid_at", { withTimezone: true }),
 });
 
-export const dailyMetrics = pgTable(
-  "daily_metrics",
+export const dailyMetrics = pgTable("daily_metrics", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  day: date("day").notNull().unique(),
+  pageViews: integer("page_views").notNull().default(0),
+  visitors: integer("visitors").notNull().default(0),
+  clicks: integer("clicks").notNull().default(0),
+  orderCount: integer("order_count").notNull().default(0),
+  revenueCents: integer("revenue_cents").notNull().default(0),
+  profitCents: integer("profit_cents").notNull().default(0),
+  newCustomers: integer("new_customers").notNull().default(0),
+});
+
+export const wishlistItems = pgTable(
+  "wishlist_items",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    day: date("day").notNull().unique(),
-    pageViews: integer("page_views").notNull().default(0),
-    visitors: integer("visitors").notNull().default(0),
-    clicks: integer("clicks").notNull().default(0),
-    orderCount: integer("order_count").notNull().default(0),
-    revenueCents: integer("revenue_cents").notNull().default(0),
-    profitCents: integer("profit_cents").notNull().default(0),
-    newCustomers: integer("new_customers").notNull().default(0),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
+  (table) => [
+    uniqueIndex("wishlist_customer_product_idx").on(
+      table.customerId,
+      table.productId
+    ),
+    index("wishlist_customer_idx").on(table.customerId),
+  ]
 );
 
 export const contentPages = pgTable(
@@ -305,10 +401,14 @@ export const contentPages = pgTable(
     body: text("body").notNull().default(""),
     status: contentStatusEnum("status").notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("content_pages_status_idx").on(table.status)],
+  (table) => [index("content_pages_status_idx").on(table.status)]
 );
 
 export const auditLog = pgTable(
@@ -322,15 +422,19 @@ export const auditLog = pgTable(
     entityId: text("entity_id"),
     summary: text("summary").notNull(),
     payload: jsonb("payload").$type<Record<string, unknown>>(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("audit_log_created_idx").on(table.createdAt)],
+  (table) => [index("audit_log_created_idx").on(table.createdAt)]
 );
 
 export const storeSettings = pgTable("store_settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").$type<Record<string, unknown>>().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const aiMessages = pgTable(
@@ -343,7 +447,9 @@ export const aiMessages = pgTable(
     answer: text("answer").notNull(),
     tokens: integer("tokens").notNull().default(0),
     feedback: text("feedback"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("ai_messages_user_idx").on(table.userId, table.createdAt)],
+  (table) => [index("ai_messages_user_idx").on(table.userId, table.createdAt)]
 );

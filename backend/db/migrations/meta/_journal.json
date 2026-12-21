@@ -29,6 +29,13 @@
       "when": 1797750648003,
       "tag": "0003_first_the_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797861040122,
+      "tag": "0004_tricky_rhino",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ export type CartLine = {
   priceCents: number;
   category: string | null;
   stock: number;
+  imageUrl?: string | null;
   qty: number;
 };
 

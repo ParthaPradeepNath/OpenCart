@@ -38,7 +38,7 @@ export function NotFoundPage() {
           aria-label="Search products"
           className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle"
         />
-        <button type="submit" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[12px] font-medium text-paper">
+        <button type="submit" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full btn-primary px-4 text-[12px] font-medium">
           Search
           <ArrowRight className="size-3.5" />
         </button>
@@ -56,7 +56,7 @@ export function NotFoundPage() {
         ))}
       </div>
 
-      <Link to="/" className="mt-9 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-medium text-paper">
+      <Link to="/" className="mt-9 inline-flex h-11 items-center gap-2 rounded-full btn-primary px-6 text-[12.5px] font-medium">
         Back to home
         <ArrowRight className="size-4" />
       </Link>

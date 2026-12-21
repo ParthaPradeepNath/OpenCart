@@ -1,24 +1,55 @@
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+
 import type { StoreCatalog } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { ArrowRight, Bag, Menu, Search, X } from "@/components/icons";
+import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
+
 import { BrandMark } from "@/components/brand";
+import {
+  ArrowRight,
+  Bag,
+  Bell,
+  ChevronDown,
+  HeartOutline,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  Settings,
+  Store,
+  User,
+  X,
+} from "@/components/icons";
 import { ProductArt } from "@/components/product-art";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { api } from "@/lib/api";
 import { useCart } from "@/lib/cart";
-import { isStaff, signOut, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
+import { isStaff, signOut, useSession } from "@/lib/session";
+
+const ACCOUNT_LINKS = [
+  { label: "My profile", to: "/account#profile", Icon: User },
+  { label: "Favourites", to: "/account#favorites", Icon: HeartOutline },
+  { label: "Orders", to: "/account#orders", Icon: Package },
+  { label: "Notifications", to: "/account#notifications", Icon: Bell },
+  { label: "Settings", to: "/account#settings", Icon: Settings },
+];
 
 const LINKS = [
   { label: "Shop all", to: "/shop" },
   { label: "Categories", to: "/#categories" },
-  { label: "Story", to: "/#story" },
+  { label: "About", to: "/pages/about-us" },
 ];
 
-function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onNavigate?: () => void }) {
+function SearchBox({
+  variant,
+  onNavigate,
+}: {
+  variant: "desktop" | "mobile";
+  onNavigate?: () => void;
+}) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -33,7 +64,8 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node))
+        setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -48,7 +80,12 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
 
   const { data, isFetching } = useQuery({
     queryKey: ["store", "search", debounced],
-    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { q: debounced, limit: 5, sort: "best-selling" }),
+    queryFn: () =>
+      api.get<StoreCatalog>("/api/store/catalog", {
+        q: debounced,
+        limit: 5,
+        sort: "best-selling",
+      }),
     enabled: open && debounced.length >= 2,
     staleTime: 30_000,
   });
@@ -69,15 +106,23 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
   };
 
   return (
-    <div ref={wrapRef} className={cn("relative", variant === "desktop" ? "hidden md:block" : "w-full")}>
+    <div
+      ref={wrapRef}
+      className={cn(
+        "relative",
+        variant === "desktop" ? "hidden md:block" : "w-full"
+      )}
+    >
       <form
         onSubmit={submit}
         className={cn(
-          "flex items-center gap-2 rounded-full border bg-surface",
-          variant === "desktop" ? "h-10 border-line px-3.5" : "border-line px-4 py-2.5",
+          "bg-surface flex items-center gap-2 rounded-full border",
+          variant === "desktop"
+            ? "border-line h-10 px-3.5"
+            : "border-line px-4 py-2.5"
         )}
       >
-        <Search className="size-4 shrink-0 text-subtle" />
+        <Search className="text-subtle size-4 shrink-0" />
         <input
           value={query}
           onChange={(event) => {
@@ -87,8 +132,10 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
           onFocus={() => setOpen(true)}
           placeholder="Search the catalogue"
           className={cn(
-            "bg-transparent outline-none placeholder:text-subtle",
-            variant === "desktop" ? "w-40 text-[12.5px] lg:w-48" : "w-full text-[13px]",
+            "placeholder:text-subtle bg-transparent outline-none",
+            variant === "desktop"
+              ? "w-40 text-[12.5px] lg:w-48"
+              : "w-full text-[13px]"
           )}
           aria-label="Search products"
           aria-expanded={showPanel}
@@ -103,7 +150,7 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
               setDebounced("");
             }}
             aria-label="Clear search"
-            className="text-subtle transition-colors hover:text-ink"
+            className="text-subtle hover:text-ink transition-colors"
           >
             <X className="size-3.5" />
           </button>
@@ -119,13 +166,17 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
             className={cn(
-              "absolute z-50 overflow-hidden rounded-[18px] border border-line bg-surface shadow-lift",
-              variant === "desktop" ? "left-0 top-12 w-[340px]" : "inset-x-0 top-[52px]",
+              "border-line bg-surface shadow-lift absolute z-50 overflow-hidden rounded-[18px] border",
+              variant === "desktop"
+                ? "top-12 left-0 w-[340px]"
+                : "inset-x-0 top-[52px]"
             )}
           >
             {results.length === 0 ? (
-              <p className="px-4 py-5 text-[12.5px] text-muted">
-                {isFetching ? "Searching…" : `Nothing matches “${debounced}” yet.`}
+              <p className="text-muted px-4 py-5 text-[12.5px]">
+                {isFetching
+                  ? "Searching…"
+                  : `Nothing matches “${debounced}” yet.`}
               </p>
             ) : (
               <ul className="p-1.5">
@@ -134,14 +185,25 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
                     <button
                       type="button"
                       onClick={() => go(`/product/${product.slug}`)}
-                      className="flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-paper"
+                      className="hover:bg-paper flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors"
                     >
-                      <ProductArt slug={product.category?.slug} name={product.name} className="size-9 shrink-0 rounded-[9px]" showChip={false} />
+                      <ProductArt
+                        slug={product.category?.slug}
+                        name={product.name}
+                        className="size-9 shrink-0 rounded-[9px]"
+                        showChip={false}
+                      />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] font-medium">{product.name}</span>
-                        <span className="block truncate text-[10.5px] text-subtle">{product.category?.name ?? "OpenCart"}</span>
+                        <span className="block truncate text-[12.5px] font-medium">
+                          {product.name}
+                        </span>
+                        <span className="text-subtle block truncate text-[10.5px]">
+                          {product.category?.name ?? "OpenCart"}
+                        </span>
                       </span>
-                      <span className="shrink-0 text-[12px] font-medium tabular">{formatCents(product.priceCents)}</span>
+                      <span className="tabular shrink-0 text-[12px] font-medium">
+                        {formatCents(product.priceCents)}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -150,7 +212,7 @@ function SearchBox({ variant, onNavigate }: { variant: "desktop" | "mobile"; onN
             <button
               type="button"
               onClick={() => go(`/shop?q=${encodeURIComponent(debounced)}`)}
-              className="flex w-full items-center justify-between border-t border-line px-4 py-2.5 text-[11.5px] font-medium text-ink-soft transition-colors hover:bg-paper"
+              className="border-line text-ink-soft hover:bg-paper flex w-full items-center justify-between border-t px-4 py-2.5 text-[11.5px] font-medium transition-colors"
             >
               See all results for “{debounced}”
               <ArrowRight className="size-3.5" />
@@ -166,8 +228,50 @@ export function SiteHeader() {
   const { count, openBag } = useCart();
   const { data: user } = useSession();
   const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement | null>(null);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const avatarSrc = user
+    ? user.image?.trim() ||
+      `https://api.dicebear.com/11.x/glass/svg?animation=true&seed=${encodeURIComponent(user.email || user.id)}`
+    : null;
+
+  const { data: navCatalog } = useQuery({
+    queryKey: ["store", "catalog", "nav"],
+    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 1 }),
+    staleTime: 5 * 60_000,
+  });
+  const categories = navCatalog?.categories ?? [];
+
+  useEffect(() => {
+    if (!categoriesOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCategoriesOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [categoriesOpen]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node)
+      )
+        setAccountOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAccountOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accountOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -178,19 +282,24 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40">
-      <div className={cn("transition-[padding] duration-300 ease-out", scrolled ? "px-2.5 pt-2.5 sm:px-5 sm:pt-3" : "px-0 pt-0")}>
+      <div
+        className={cn(
+          "transition-[padding] duration-300 ease-out",
+          scrolled ? "pt-2.5 sm:pt-3" : "pt-0"
+        )}
+      >
         <div
           className={cn(
-            "mx-auto flex h-[70px] max-w-[1240px] items-center gap-3 px-4 transition-[background-color,border-color,border-radius,box-shadow,max-width] duration-300 ease-out sm:gap-4 sm:px-5",
+            "mx-2.5 flex h-[70px] max-w-[1240px] items-center gap-3 rounded-full px-2.5 transition-[background-color,border-color,box-shadow] duration-300 ease-out sm:mx-auto sm:gap-4 sm:px-5",
             scrolled
-              ? "rounded-full border border-line bg-surface/85 shadow-[0_18px_40px_-28px_rgba(31,26,15,0.45)] backdrop-blur-xl lg:max-w-[1160px]"
-              : "border-b border-transparent bg-transparent",
+              ? "border-line bg-surface/85 border shadow-[0_18px_40px_-28px_rgba(31,26,15,0.45)] backdrop-blur-xl"
+              : "border border-transparent bg-transparent"
           )}
         >
           <button
             type="button"
             onClick={() => setMenuOpen((value) => !value)}
-            className="grid size-9 place-items-center rounded-full text-ink transition-colors hover:bg-paper-deep lg:hidden"
+            className="text-ink hover:bg-paper-deep grid size-9 place-items-center rounded-full transition-colors lg:hidden"
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >
@@ -199,78 +308,194 @@ export function SiteHeader() {
 
           <Link to="/" className="flex items-center gap-2.5">
             <BrandMark size={34} />
-            <span className="display text-[23px] leading-none tracking-[-0.03em]">OpenCart</span>
+            <span className="display text-[23px] leading-none tracking-[-0.03em]">
+              OpenCart
+            </span>
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-7 text-[13px] text-ink-soft lg:flex">
-            {LINKS.map((link) => (
-              <a key={link.to} href={link.to} className="group relative py-2 transition-colors hover:text-ink">
-                {link.label}
-                <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-ink transition-transform duration-300 group-hover:scale-x-100" />
-              </a>
-            ))}
+          <nav className="text-ink-soft ml-6 hidden items-center gap-7 text-[13px] lg:flex">
+            <Link
+              to="/shop"
+              className="group hover:text-ink relative py-2 transition-colors"
+            >
+              Shop all
+              <span className="bg-ink absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100" />
+            </Link>
+
+            <div
+              className="relative"
+              onMouseEnter={() => setCategoriesOpen(true)}
+              onMouseLeave={() => setCategoriesOpen(false)}
+              onFocus={() => setCategoriesOpen(true)}
+              onBlur={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null
+                  )
+                )
+                  setCategoriesOpen(false);
+              }}
+            >
+              <Link
+                to="/#categories"
+                aria-haspopup="menu"
+                aria-expanded={categoriesOpen}
+                className="group hover:text-ink flex items-center gap-1 py-2 transition-colors"
+              >
+                Categories
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 transition-transform duration-200",
+                    categoriesOpen && "rotate-180"
+                  )}
+                />
+                <span className="bg-ink absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100" />
+              </Link>
+
+              {categoriesOpen ? (
+                <div className="absolute top-full left-1/2 z-50 w-[440px] -translate-x-1/2 pt-2.5">
+                  <div
+                    role="menu"
+                    aria-label="Departments"
+                    className="border-line bg-surface shadow-lift grid grid-cols-2 gap-1 rounded-[18px] border p-2"
+                  >
+                    {categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        to={`/shop/${category.slug}`}
+                        role="menuitem"
+                        onClick={() => setCategoriesOpen(false)}
+                        className="text-ink-soft hover:bg-paper hover:text-ink flex items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-[12.5px] transition-colors"
+                      >
+                        <span className="truncate">{category.name}</span>
+                        <span className="text-subtle tabular shrink-0 text-[11px]">
+                          {category.count}
+                        </span>
+                      </Link>
+                    ))}
+                    <Link
+                      to="/shop"
+                      role="menuitem"
+                      onClick={() => setCategoriesOpen(false)}
+                      className="border-line text-ink col-span-2 mt-1 flex items-center justify-between gap-3 rounded-full border px-4 py-2.5 text-[12.5px] font-medium"
+                    >
+                      All departments
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <Link
+              to="/pages/about-us"
+              className="group hover:text-ink relative py-2 transition-colors"
+            >
+              About
+              <span className="bg-ink absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100" />
+            </Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-2">
             <SearchBox variant="desktop" />
 
+            <button
+              type="button"
+              onClick={openBag}
+              className="border-line bg-surface text-ink hover:border-line-strong relative grid size-10 shrink-0 place-items-center rounded-full border transition-colors"
+              aria-label={`Open bag, ${count} items`}
+            >
+              <Bag className="size-[18px]" />
+              <span className="bg-ink text-paper ring-surface tabular absolute -top-0.5 -right-0.5 grid min-w-4.5 place-items-center rounded-full px-1 text-[9.5px] font-semibold ring-2">
+                {count}
+              </span>
+            </button>
+
+            <ThemeToggle className="hidden sm:grid" />
+
             {user ? (
-              <div className="relative">
+              <div ref={accountRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setAccountOpen((value) => !value)}
-                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3.5 text-[12.5px] font-medium transition-colors hover:border-line-strong"
+                  className="border-line bg-surface hover:border-line-strong grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border p-[3px] transition-colors"
                   aria-expanded={accountOpen}
-                  aria-label="Account menu"
+                  aria-label={`Account menu for ${user.name}`}
                 >
-                  <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-ink">
+                  <span className="bg-accent-soft text-accent-ink relative grid size-full place-items-center overflow-hidden rounded-full text-[11px] font-semibold">
                     {user.name.slice(0, 1).toUpperCase()}
+                    {avatarSrc ? (
+                      <img
+                        src={avatarSrc}
+                        alt=""
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 size-full object-cover"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : null}
                   </span>
-                  <span className="hidden max-w-[90px] truncate sm:inline">{user.name.split(" ")[0]}</span>
                 </button>
                 {accountOpen ? (
-                  <div className="absolute right-0 top-12 w-[210px] overflow-hidden rounded-[16px] border border-line bg-surface p-1.5 shadow-lift">
-                    <div className="px-3 py-2">
-                      <p className="truncate text-[12.5px] font-medium">{user.name}</p>
-                      <p className="truncate text-[11px] text-subtle">{isStaff(user) ? "Seller account" : "Buyer account"}</p>
+                  <div className="border-line bg-surface shadow-lift absolute top-12 right-0 w-[232px] overflow-hidden rounded-[18px] border p-1.5">
+                    <div className="border-line flex items-center gap-2.5 border-b px-2.5 pt-2 pb-2.5">
+                      <span className="bg-accent-soft text-accent-ink grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-[11px] font-semibold">
+                        {user.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[12.5px] font-medium">
+                          {user.name}
+                        </p>
+                      </div>
                     </div>
-                    {isStaff(user) ? (
-                      <a href="/admin" onClick={() => setAccountOpen(false)} className="block rounded-[10px] px-3 py-2 text-[12px] text-ink-soft hover:bg-paper">
-                        Seller dashboard
-                      </a>
-                    ) : null}
-                    <Link to="/" onClick={() => setAccountOpen(false)} className="block rounded-[10px] px-3 py-2 text-[12px] text-ink-soft hover:bg-paper">
-                      Storefront
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void signOut()}
-                      className="block w-full rounded-[10px] px-3 py-2 text-left text-[12px] text-danger hover:bg-paper"
-                    >
-                      Sign out
-                    </button>
+
+                    <div className="mt-1.5 space-y-0.5">
+                      {ACCOUNT_LINKS.map(({ label, to, Icon }) => (
+                        <Link
+                          key={to}
+                          to={to}
+                          onClick={() => setAccountOpen(false)}
+                          className="text-ink-soft hover:bg-paper hover:text-ink flex items-center gap-2.5 rounded-[11px] px-2.5 py-2 text-[12.5px] transition-colors"
+                        >
+                          <Icon className="text-subtle size-4" />
+                          {label}
+                        </Link>
+                      ))}
+                      {isStaff(user) ? (
+                        <a
+                          href="/admin"
+                          onClick={() => setAccountOpen(false)}
+                          className="text-ink-soft hover:bg-paper hover:text-ink flex items-center gap-2.5 rounded-[11px] px-2.5 py-2 text-[12.5px] transition-colors"
+                        >
+                          <Store className="text-subtle size-4" />
+                          Seller dashboard
+                        </a>
+                      ) : null}
+                    </div>
+
+                    <div className="border-line mt-1.5 border-t pt-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void signOut()}
+                        className="text-danger hover:bg-danger/10 flex w-full items-center gap-2.5 rounded-[11px] px-2.5 py-2 text-left text-[12.5px] font-medium transition-colors"
+                      >
+                        <LogOut className="size-4" />
+                        Log out
+                      </button>
+                    </div>
                   </div>
                 ) : null}
               </div>
             ) : (
               <Link
                 to="/login"
-                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+                className="btn-primary inline-flex h-10 shrink-0 items-center rounded-full px-5 text-[12.5px] font-medium whitespace-nowrap"
               >
                 Sign in
               </Link>
             )}
-
-            <button
-              type="button"
-              onClick={openBag}
-              className="relative flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[12.5px] font-medium transition-colors hover:border-line-strong"
-              aria-label={`Open bag, ${count} items`}
-            >
-              <Bag className="size-[17px]" />
-              <span className="hidden sm:inline">Bag</span>
-              <span className="grid min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[10.5px] font-semibold text-paper tabular">{count}</span>
-            </button>
           </div>
         </div>
 
@@ -283,19 +508,26 @@ export function SiteHeader() {
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden px-2.5 pt-2 sm:px-5 lg:hidden"
             >
-              <div className="mx-auto flex max-w-[1160px] flex-col gap-1 rounded-[24px] border border-line bg-surface p-2.5 shadow-lift">
+              <div className="border-line bg-surface shadow-lift mx-auto flex max-w-[1160px] flex-col gap-1 rounded-[24px] border p-2.5">
                 {LINKS.map((link) => (
                   <a
                     key={link.to}
                     href={link.to}
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px] hover:bg-paper-deep"
+                    className="hover:bg-paper-deep flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px]"
                   >
                     {link.label}
                   </a>
                 ))}
                 <div className="mt-2">
-                  <SearchBox variant="mobile" onNavigate={() => setMenuOpen(false)} />
+                  <SearchBox
+                    variant="mobile"
+                    onNavigate={() => setMenuOpen(false)}
+                  />
+                </div>
+                <div className="hover:bg-paper-deep mt-1 flex items-center justify-between rounded-xl px-3 py-1.5">
+                  <span className="text-[14px]">Appearance</span>
+                  <ThemeToggle />
                 </div>
               </div>
             </motion.div>

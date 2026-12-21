@@ -40,7 +40,7 @@ export function PageView() {
       <div className="mx-auto max-w-[560px] px-5 py-24 text-center">
         <h1 className="display text-[34px]">That page isn’t published</h1>
         <p className="mt-2 text-[13px] text-muted">It may have been renamed, or the seller hasn’t published it yet.</p>
-        <Link to="/" className="mt-6 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[12.5px] font-medium text-paper">
+        <Link to="/" className="mt-6 inline-flex h-10 items-center rounded-full btn-primary px-5 text-[12.5px] font-medium">
           Back to the shop
         </Link>
       </div>

@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
+import { ThemeProvider } from "./components/theme-provider";
 import { CartProvider } from "./lib/cart";
 import { watchScrollbars } from "./lib/scrollbars";
 import "./index.css";
@@ -19,9 +20,11 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <CartProvider>
-          <App />
-        </CartProvider>
+        <ThemeProvider defaultTheme="system">
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
