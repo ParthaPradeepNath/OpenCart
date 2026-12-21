@@ -1,6 +1,12 @@
-import type { OrderDetail, OrderListItem, OrderStatus, Page } from "@opencart/shared";
+import type {
+  OrderDetail,
+  OrderListItem,
+  OrderStatus,
+  Page,
+} from "@opencart/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+
+import { api } from "@/services/api-client";
 
 export type OrdersQuery = {
   page: number;
@@ -33,8 +39,12 @@ export function useOrder(id: string | undefined) {
 export function useUpdateOrderStatus(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { status: OrderStatus; carrier?: string; trackingNo?: string; note?: string }) =>
-      api.patch<OrderDetail>(`/api/orders/${id}/status`, input),
+    mutationFn: (input: {
+      status: OrderStatus;
+      carrier?: string;
+      trackingNo?: string;
+      note?: string;
+    }) => api.patch<OrderDetail>(`/api/orders/${id}/status`, input),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["orders"] });
       void client.invalidateQueries({ queryKey: ["dashboard"] });
@@ -45,7 +55,8 @@ export function useUpdateOrderStatus(id: string) {
 export function useRefundOrder(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { amountCents: number; reason: string }) => api.patch<OrderDetail>(`/api/orders/${id}/refund`, input),
+    mutationFn: (input: { amountCents: number; reason: string }) =>
+      api.patch<OrderDetail>(`/api/orders/${id}/refund`, input),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["orders"] });
       void client.invalidateQueries({ queryKey: ["dashboard"] });

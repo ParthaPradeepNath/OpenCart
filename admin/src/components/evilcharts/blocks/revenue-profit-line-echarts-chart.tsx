@@ -1,13 +1,27 @@
 "use client";
 
-import { tooltipCard, useChartPalette } from "@/components/charts";
-import { EChartsLineChart, type ChartConfig } from "@/components/evilcharts/charts/echarts-line-chart";
 import { formatCents, formatCompactMoney } from "@opencart/shared";
-import { formatDayMonth } from "@/lib/format";
 
-export type RevenueProfitPoint = { day: string; revenue: number; profit: number };
+import { tooltipCard, useChartPalette } from "@/components/charts";
+import {
+  type ChartConfig,
+  EChartsLineChart,
+} from "@/components/evilcharts/charts/echarts-line-chart";
+import { formatDayMonth } from "@/utils/format";
 
-export function RevenueProfitLineChart({ points, loading }: { points: RevenueProfitPoint[]; loading?: boolean }) {
+export type RevenueProfitPoint = {
+  day: string;
+  revenue: number;
+  profit: number;
+};
+
+export function RevenueProfitLineChart({
+  points,
+  loading,
+}: {
+  points: RevenueProfitPoint[];
+  loading?: boolean;
+}) {
   const palette = useChartPalette();
 
   const config = {
@@ -49,14 +63,26 @@ export function RevenueProfitLineChart({ points, loading }: { points: RevenuePro
       const point = points[first?.dataIndex ?? -1];
       if (!point) return "";
       return tooltipCard(palette, formatDayMonth(point.day), [
-        { label: "Revenue", value: formatCents(Math.round(point.revenue * 100)), color: palette.primary },
-        { label: "Profit", value: formatCents(Math.round(point.profit * 100)), color: palette.success },
+        {
+          label: "Revenue",
+          value: formatCents(Math.round(point.revenue * 100)),
+          color: palette.primary,
+        },
+        {
+          label: "Profit",
+          value: formatCents(Math.round(point.profit * 100)),
+          color: palette.success,
+        },
       ]);
     },
   };
 
   return (
-    <div className="h-full min-h-[220px] w-full" role="img" aria-label="Revenue and profit per day">
+    <div
+      className="h-full min-h-[220px] w-full"
+      role="img"
+      aria-label="Revenue and profit per day"
+    >
       <EChartsLineChart
         data={loading ? [] : rows}
         config={config}
@@ -77,20 +103,41 @@ export function RevenueProfitLineChart({ points, loading }: { points: RevenuePro
               interval: 0,
               fontSize: 10,
               margin: 8,
-              formatter: (value: string, index: number) => (index % stride === 0 ? value : ""),
+              formatter: (value: string, index: number) =>
+                index % stride === 0 ? value : "",
             },
           },
         }}
       >
-        <EChartsLineChart.XAxis tickFormatter={(value, index) => (index % stride === 0 ? value : "")} />
-        <EChartsLineChart.YAxis hideDots tickFormatter={(value) => formatCompactMoney(Number(value))} />
+        <EChartsLineChart.XAxis
+          tickFormatter={(value, index) => (index % stride === 0 ? value : "")}
+        />
+        <EChartsLineChart.YAxis
+          hideDots
+          tickFormatter={(value) => formatCompactMoney(Number(value))}
+        />
         <EChartsLineChart.Grid />
-        <EChartsLineChart.Legend variant="rounded-square" align="right" verticalAlign="top" isClickable />
-        <EChartsLineChart.Line dataKey="revenue" strokeVariant="solid" strokeWidth={2} isClickable>
+        <EChartsLineChart.Legend
+          variant="rounded-square"
+          align="right"
+          verticalAlign="top"
+          isClickable
+        />
+        <EChartsLineChart.Line
+          dataKey="revenue"
+          strokeVariant="solid"
+          strokeWidth={2}
+          isClickable
+        >
           <EChartsLineChart.Dot variant="colored-border" />
           <EChartsLineChart.ActiveDot variant="default" />
         </EChartsLineChart.Line>
-        <EChartsLineChart.Line dataKey="profit" strokeVariant="solid" strokeWidth={2} isClickable>
+        <EChartsLineChart.Line
+          dataKey="profit"
+          strokeVariant="solid"
+          strokeWidth={2}
+          isClickable
+        >
           <EChartsLineChart.Dot variant="colored-border" />
           <EChartsLineChart.ActiveDot variant="default" />
         </EChartsLineChart.Line>

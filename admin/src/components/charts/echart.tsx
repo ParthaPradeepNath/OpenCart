@@ -1,4 +1,13 @@
-import { BarChart, GaugeChart, HeatmapChart, LineChart, PieChart } from "echarts/charts";
+import { useEffect, useRef } from "react";
+
+import * as echarts from "echarts/core";
+import {
+  BarChart,
+  GaugeChart,
+  HeatmapChart,
+  LineChart,
+  PieChart,
+} from "echarts/charts";
 import {
   CalendarComponent,
   GraphicComponent,
@@ -8,10 +17,9 @@ import {
   TooltipComponent,
   VisualMapComponent,
 } from "echarts/components";
-import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useRef } from "react";
-import { cn } from "@/lib/cn";
+
+import { cn } from "@/utils/cn";
 
 echarts.use([
   LineChart,
@@ -68,5 +76,13 @@ export function EChart({
     chart.resize();
   }, [option]);
 
-  return <div ref={containerRef} role="img" aria-label={ariaLabel} className={cn("w-full", className)} style={{ height }} />;
+  return (
+    <div
+      ref={containerRef}
+      role="img"
+      aria-label={ariaLabel}
+      className={cn("w-full", className)}
+      style={{ height }}
+    />
+  );
 }

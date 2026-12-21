@@ -1,0 +1,3 @@
+export const FREE_SHIPPING_FROM_CENTS = 149_900;
+export const FLAT_SHIPPING_CENTS = 9_900;
+export const EXPRESS_SHIPPING_CENTS = 14_900;

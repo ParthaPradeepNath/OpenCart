@@ -1,12 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { NotchToaster } from "notch-toast";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { NotchToaster } from "notch-toast";
+
+import { applyTheme, useUiStore } from "@/stores/ui-store";
+import "@/styles/index.css";
+import { installScrollbarReveal } from "@/utils/scrollbar-reveal";
+
 import { App } from "./app";
-import { installScrollbarReveal } from "./lib/scrollbar-reveal";
-import { applyTheme, useUiStore } from "./lib/ui-store";
-import "./index.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,7 +34,11 @@ function Root() {
   return (
     <BrowserRouter basename="/admin">
       <App />
-      <NotchToaster position="bottom-center" mode="floating" animation="smooth" />
+      <NotchToaster
+        position="bottom-center"
+        mode="floating"
+        animation="smooth"
+      />
     </BrowserRouter>
   );
 }
@@ -44,5 +51,5 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
       <Root />
     </QueryClientProvider>
-  </StrictMode>,
+  </StrictMode>
 );

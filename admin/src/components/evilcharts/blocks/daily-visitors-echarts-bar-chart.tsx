@@ -1,14 +1,30 @@
 "use client";
 
 import { useChartPalette } from "@/components/charts";
-import { EChartsBarChart, type ChartConfig } from "@/components/evilcharts/charts/echarts-bar-chart";
-import { formatDayMonth } from "@/lib/format";
+import {
+  type ChartConfig,
+  EChartsBarChart,
+} from "@/components/evilcharts/charts/echarts-bar-chart";
+import { formatDayMonth } from "@/utils/format";
 
-export type DailyVisitorPoint = { day: string; pageViews: number; visitors: number };
+export type DailyVisitorPoint = {
+  day: string;
+  pageViews: number;
+  visitors: number;
+};
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
-export function DailyVisitorsBarChart({ points, loading }: { points: DailyVisitorPoint[]; loading?: boolean }) {
+export function DailyVisitorsBarChart({
+  points,
+  loading,
+}: {
+  points: DailyVisitorPoint[];
+  loading?: boolean;
+}) {
   const palette = useChartPalette();
 
   const config = {
@@ -50,12 +66,17 @@ export function DailyVisitorsBarChart({ points, loading }: { points: DailyVisito
       color: palette.subtle,
       fontSize: 10,
       margin: 8,
-      formatter: (value: string, index: number) => (index % stride === 0 ? value : ""),
+      formatter: (value: string, index: number) =>
+        index % stride === 0 ? value : "",
     },
   };
 
   return (
-    <div className="h-full min-h-[178px] w-full" role="img" aria-label="Page views and visitors per day">
+    <div
+      className="h-full min-h-[178px] w-full"
+      role="img"
+      aria-label="Page views and visitors per day"
+    >
       <EChartsBarChart
         data={loading ? [] : rows}
         config={config}
@@ -67,11 +88,23 @@ export function DailyVisitorsBarChart({ points, loading }: { points: DailyVisito
         isLoading={loading}
         chartOptions={{ xAxis }}
       >
-        <EChartsBarChart.Bar dataKey="pageViews" variant="default" isClickable />
+        <EChartsBarChart.Bar
+          dataKey="pageViews"
+          variant="default"
+          isClickable
+        />
         <EChartsBarChart.Bar dataKey="visitors" variant="default" isClickable />
         <EChartsBarChart.Grid />
-        <EChartsBarChart.Legend variant="rounded-square" align="right" verticalAlign="top" isClickable />
-        <EChartsBarChart.YAxis hideDots tickFormatter={(value) => compact.format(Number(value))} />
+        <EChartsBarChart.Legend
+          variant="rounded-square"
+          align="right"
+          verticalAlign="top"
+          isClickable
+        />
+        <EChartsBarChart.YAxis
+          hideDots
+          tickFormatter={(value) => compact.format(Number(value))}
+        />
         <EChartsBarChart.Tooltip />
       </EChartsBarChart>
     </div>

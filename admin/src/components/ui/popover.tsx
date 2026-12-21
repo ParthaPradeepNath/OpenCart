@@ -1,6 +1,8 @@
-import * as PopoverPrimitive from "@radix-ui/react-popover";
 import type * as React from "react";
-import { cn } from "@/lib/cn";
+
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+
+import { cn } from "@/utils/cn";
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -17,9 +19,9 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[220px] rounded-[14px] border border-border bg-surface p-1.5 shadow-pop outline-none",
+          "border-border bg-surface shadow-pop z-50 min-w-[220px] rounded-[14px] border p-1.5 outline-none",
           "data-[state=open]:animate-pop-in origin-[var(--radix-popover-content-transform-origin)]",
-          className,
+          className
         )}
         {...props}
       />

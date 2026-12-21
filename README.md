@@ -5,12 +5,19 @@ React + Vite + Tailwind apps talking to one Fastify API over Postgres.
 
 ```
 frontend/            buyer storefront + common login (Vite + Tailwind)  :5173
-  src/features       home, shop, product, checkout, confirmation, login
-  src/components     header, footer, cart drawer, product art, cards
+  src/pages          route pages: home, shop, product, cart, checkout, order, account
+  src/features       product cards, cart drawer, home hero, wishlist sync
+  src/components     common (icons, brand, theme) · layout (header, footer) · ui
+  src/services       api client, auth client, auth + wishlist services
+  src/stores         cart and wishlist state
+  src/hooks          useSession, useWishlistIds
+  src/routes         storefront route table
+  src/types          domain types      src/utils · src/constants · src/styles
 admin/               seller dashboard, mounted at /admin/ (Vite)         :5174*
-  src/features       dashboard, products, orders, customers, discounts,
-                     finances, analytics, content, settings, assistant
-  src/components     design system, chart kit, EvilCharts ports
+  src/pages          route pages: dashboard, products, orders, customers,
+                     discounts, finances, analytics, content, settings, assistant
+  src/features       per-domain components, query hooks and api modules
+  src/components     common · layout (shell, sidebar, topbar) · ui · charts
 backend/             Fastify 5 API                                       :4000
   src/routes         admin routes + public /api/store/* catalogue & checkout
   src/db             Drizzle schema, migrations

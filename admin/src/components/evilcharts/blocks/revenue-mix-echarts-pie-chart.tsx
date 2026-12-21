@@ -1,7 +1,10 @@
 "use client";
 
-import { EChartsPieChart, type ChartConfig } from "@/components/evilcharts/charts/echarts-pie-chart";
-import { cn } from "@/lib/cn";
+import {
+  type ChartConfig,
+  EChartsPieChart,
+} from "@/components/evilcharts/charts/echarts-pie-chart";
+import { cn } from "@/utils/cn";
 
 const chartData = [
   {
@@ -80,7 +83,9 @@ export function EChartsRevenueMixPieChart() {
             <span className="text-primary text-lg leading-none font-semibold tracking-tight sm:text-2xl">
               {money(ORDERS)}
             </span>
-            <span className="text-muted-foreground mt-1 text-[10px] sm:text-xs">Total orders</span>
+            <span className="text-muted-foreground mt-1 text-[10px] sm:text-xs">
+              Total orders
+            </span>
           </div>
         </div>
       </div>
@@ -89,8 +94,12 @@ export function EChartsRevenueMixPieChart() {
         {chartData.map(({ channel, label, value, swatch }) => (
           <div key={channel} className="flex items-center gap-2 py-1.5 sm:py-2">
             <span className={cn("size-2.5 shrink-0 rounded-[3px]", swatch)} />
-            <span className="text-muted-foreground truncate text-xs">{label}</span>
-            <span className="text-primary ml-auto text-xs font-semibold">${money(value)}</span>
+            <span className="text-muted-foreground truncate text-xs">
+              {label}
+            </span>
+            <span className="text-primary ml-auto text-xs font-semibold">
+              ${money(value)}
+            </span>
           </div>
         ))}
       </div>

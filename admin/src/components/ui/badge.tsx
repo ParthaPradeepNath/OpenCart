@@ -1,8 +1,17 @@
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, RotateCcw } from "@/components/icons";
-import { cva, type VariantProps } from "class-variance-authority";
-import type { ComponentType, SVGProps } from "react";
 import type * as React from "react";
-import { cn } from "@/lib/cn";
+import type { ComponentType, SVGProps } from "react";
+
+import { cva, type VariantProps } from "class-variance-authority";
+
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CirclePause,
+  CircleX,
+  RotateCcw,
+} from "@/components/common/icons";
+import { cn } from "@/utils/cn";
 
 const badgeVariants = cva(
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium leading-none tabular",
@@ -18,7 +27,7 @@ const badgeVariants = cva(
       },
     },
     defaultVariants: { tone: "neutral" },
-  },
+  }
 );
 
 export type BadgeProps = React.ComponentProps<"span"> &
@@ -26,34 +35,45 @@ export type BadgeProps = React.ComponentProps<"span"> &
     icon?: ComponentType<SVGProps<SVGSVGElement>>;
   };
 
-export function Badge({ className, tone, icon: Icon, children, ...props }: BadgeProps) {
+export function Badge({
+  className,
+  tone,
+  icon: Icon,
+  children,
+  ...props
+}: BadgeProps) {
   return (
-    <span data-badge className={cn(badgeVariants({ tone }), className)} {...props}>
+    <span
+      data-badge
+      className={cn(badgeVariants({ tone }), className)}
+      {...props}
+    >
       {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
       {children}
     </span>
   );
 }
 
-const STATUS_TONES: Record<string, VariantProps<typeof badgeVariants>["tone"]> = {
-  paid: "success",
-  active: "success",
-  delivered: "success",
-  succeeded: "success",
-  published: "success",
-  shipped: "info",
-  draft: "neutral",
-  unassigned: "neutral",
-  pending: "warning",
-  pending_payment: "warning",
-  open: "warning",
-  refunded: "violet",
-  partially_refunded: "violet",
-  cancelled: "danger",
-  failed: "danger",
-  archived: "neutral",
-  disabled: "neutral",
-};
+const STATUS_TONES: Record<string, VariantProps<typeof badgeVariants>["tone"]> =
+  {
+    paid: "success",
+    active: "success",
+    delivered: "success",
+    succeeded: "success",
+    published: "success",
+    shipped: "info",
+    draft: "neutral",
+    unassigned: "neutral",
+    pending: "warning",
+    pending_payment: "warning",
+    open: "warning",
+    refunded: "violet",
+    partially_refunded: "violet",
+    cancelled: "danger",
+    failed: "danger",
+    archived: "neutral",
+    disabled: "neutral",
+  };
 
 const STATUS_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   paid: CircleCheck,
@@ -75,10 +95,17 @@ const STATUS_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   partially_refunded: RotateCcw,
 };
 
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: string;
+  label?: string;
+}) {
   const tone = STATUS_TONES[status] ?? "neutral";
   const Icon = STATUS_ICONS[status] ?? CircleDashed;
-  const text = label ?? status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const text =
+    label ?? status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
   return (
     <Badge tone={tone} icon={Icon} className="capitalize">
       {text}

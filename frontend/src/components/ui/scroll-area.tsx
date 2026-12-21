@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react";
 
-import { cn } from "@/lib/cn";
+import { cn } from "@/utils/cn";
 
 type ScrollAreaProps = React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
   viewportClassName?: string;

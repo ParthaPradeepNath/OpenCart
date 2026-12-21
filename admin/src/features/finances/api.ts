@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+
+import { api } from "@/services/api-client";
 
 export type InvoiceRow = {
   id: string;
@@ -24,10 +25,22 @@ export type InvoiceDetail = InvoiceRow & {
     shippingCents: number;
     taxCents: number;
     totalCents: number;
-    shippingAddress: { line1: string; city: string; region: string; postalCode: string; country: string } | null;
+    shippingAddress: {
+      line1: string;
+      city: string;
+      region: string;
+      postalCode: string;
+      country: string;
+    } | null;
   } | null;
   customer: { name: string; email: string } | null;
-  items: { id: string; name: string; sku: string; qty: number; unitPriceCents: number }[];
+  items: {
+    id: string;
+    name: string;
+    sku: string;
+    qty: number;
+    unitPriceCents: number;
+  }[];
 };
 
 export type TransactionRow = {
@@ -48,15 +61,32 @@ export type SalesReport = {
   series: { day: string; revenue: number; profit: number; orders: number }[];
   byCategory: { name: string; revenue: number; units: number }[];
   byChannel: { name: string; revenue: number; orders: number }[];
-  byProduct: { id: string; name: string; sku: string; units: number; revenue: number }[];
+  byProduct: {
+    id: string;
+    name: string;
+    sku: string;
+    units: number;
+    revenue: number;
+  }[];
   totals: { revenue: number; tax: number; shipping: number; orders: number };
   refunds: { count: number; amount: number };
 };
 
-export function useInvoices(query: { page: number; pageSize: number; q?: string; status?: string }) {
+export function useInvoices(query: {
+  page: number;
+  pageSize: number;
+  q?: string;
+  status?: string;
+}) {
   return useQuery({
     queryKey: ["invoices", query],
-    queryFn: () => api.get<{ items: InvoiceRow[]; total: number; pageCount: number; page: number }>("/api/invoices", { ...query }),
+    queryFn: () =>
+      api.get<{
+        items: InvoiceRow[];
+        total: number;
+        pageCount: number;
+        page: number;
+      }>("/api/invoices", { ...query }),
     placeholderData: (previous) => previous,
   });
 }
@@ -69,14 +99,23 @@ export function useInvoice(id: string | undefined) {
   });
 }
 
-export function useTransactions(query: { page: number; pageSize: number; q?: string; from?: string; to?: string }) {
+export function useTransactions(query: {
+  page: number;
+  pageSize: number;
+  q?: string;
+  from?: string;
+  to?: string;
+}) {
   return useQuery({
     queryKey: ["transactions", query],
     queryFn: () =>
-      api.get<{ items: TransactionRow[]; total: number; pageCount: number; page: number; totals: { gross: number; fees: number; net: number } }>(
-        "/api/transactions",
-        { ...query },
-      ),
+      api.get<{
+        items: TransactionRow[];
+        total: number;
+        pageCount: number;
+        page: number;
+        totals: { gross: number; fees: number; net: number };
+      }>("/api/transactions", { ...query }),
     placeholderData: (previous) => previous,
   });
 }
@@ -84,7 +123,11 @@ export function useTransactions(query: { page: number; pageSize: number; q?: str
 export function useFinanceSummary() {
   return useQuery({
     queryKey: ["finance", "summary"],
-    queryFn: () => api.get<{ invoices: { open: number; paid: number; outstanding: number }; payments: { gross: number; fees: number; net: number; count: number } }>("/api/finances/summary"),
+    queryFn: () =>
+      api.get<{
+        invoices: { open: number; paid: number; outstanding: number };
+        payments: { gross: number; fees: number; net: number; count: number };
+      }>("/api/finances/summary"),
     staleTime: 30_000,
   });
 }

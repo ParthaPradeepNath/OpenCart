@@ -1,6 +1,7 @@
 import type { Discount, DiscountSummary, Page } from "@opencart/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+
+import { api } from "@/services/api-client";
 
 export type DiscountInput = {
   code: string;
@@ -16,7 +17,12 @@ export type DiscountInput = {
   enabled: boolean;
 };
 
-export function useDiscounts(query: { page: number; pageSize: number; q?: string; status?: string }) {
+export function useDiscounts(query: {
+  page: number;
+  pageSize: number;
+  q?: string;
+  status?: string;
+}) {
   return useQuery({
     queryKey: ["discounts", "list", query],
     queryFn: () => api.get<Page<Discount>>("/api/discounts", { ...query }),
@@ -36,7 +42,8 @@ export function useDiscountSummary() {
 export function useCreateDiscount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: DiscountInput) => api.post<Discount>("/api/discounts", input),
+    mutationFn: (input: DiscountInput) =>
+      api.post<Discount>("/api/discounts", input),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["discounts"] }),
   });
 }
@@ -44,7 +51,13 @@ export function useCreateDiscount() {
 export function useUpdateDiscount() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: Partial<DiscountInput> }) => api.patch<Discount>(`/api/discounts/${id}`, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: Partial<DiscountInput>;
+    }) => api.patch<Discount>(`/api/discounts/${id}`, input),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["discounts"] }),
   });
 }

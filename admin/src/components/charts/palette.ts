@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useUiStore } from "@/lib/ui-store";
+
+import { useUiStore } from "@/stores/ui-store";
 
 export type ChartPalette = {
   primary: string;
@@ -19,7 +20,8 @@ export type ChartPalette = {
 
 function read(): ChartPalette {
   const styles = getComputedStyle(document.documentElement);
-  const value = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+  const value = (name: string, fallback: string) =>
+    styles.getPropertyValue(name).trim() || fallback;
   return {
     primary: value("--primary", "#2c6bfa"),
     success: value("--success", "#0f9d58"),

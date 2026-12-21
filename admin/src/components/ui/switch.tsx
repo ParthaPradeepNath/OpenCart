@@ -1,14 +1,19 @@
-import * as SwitchPrimitive from "@radix-ui/react-switch";
 import type * as React from "react";
-import { cn } from "@/lib/cn";
 
-export function Switch({ className, ...props }: React.ComponentProps<typeof SwitchPrimitive.Root>) {
+import * as SwitchPrimitive from "@radix-ui/react-switch";
+
+import { cn } from "@/utils/cn";
+
+export function Switch({
+  className,
+  ...props
+}: React.ComponentProps<typeof SwitchPrimitive.Root>) {
   return (
     <SwitchPrimitive.Root
       className={cn(
         "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors",
         "data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong focus-visible:outline-none",
-        className,
+        className
       )}
       {...props}
     >

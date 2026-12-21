@@ -1,12 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { ThemeProvider } from "@/components/common/theme-provider";
+import { CartProvider } from "@/stores/cart-store";
+import "@/styles/index.css";
+import { watchScrollbars } from "@/utils/scrollbars";
+
 import { App } from "./app";
-import { ThemeProvider } from "./components/theme-provider";
-import { CartProvider } from "./lib/cart";
-import { watchScrollbars } from "./lib/scrollbars";
-import "./index.css";
 
 watchScrollbars();
 
@@ -27,5 +30,5 @@ createRoot(document.getElementById("root")!).render(
         </ThemeProvider>
       </BrowserRouter>
     </QueryClientProvider>
-  </StrictMode>,
+  </StrictMode>
 );

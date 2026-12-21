@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+
+import { api } from "@/services/api-client";
 
 export type ContentItem = {
   id: string;
@@ -23,7 +24,11 @@ export type ContentInput = {
   status: "draft" | "published";
 };
 
-export function useContent(filters: { kind?: string; status?: string; q?: string }) {
+export function useContent(filters: {
+  kind?: string;
+  status?: string;
+  q?: string;
+}) {
   return useQuery({
     queryKey: ["content", filters],
     queryFn: () => api.get<{ items: ContentItem[] }>("/api/content", filters),
@@ -34,7 +39,8 @@ export function useContent(filters: { kind?: string; status?: string; q?: string
 export function useCreateContent() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: ContentInput) => api.post<ContentItem>("/api/content", input),
+    mutationFn: (input: ContentInput) =>
+      api.post<ContentItem>("/api/content", input),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["content"] }),
   });
 }
@@ -42,7 +48,8 @@ export function useCreateContent() {
 export function useUpdateContent(id: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: Partial<ContentInput>) => api.patch<ContentItem>(`/api/content/${id}`, input),
+    mutationFn: (input: Partial<ContentInput>) =>
+      api.patch<ContentItem>(`/api/content/${id}`, input),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["content"] }),
   });
 }

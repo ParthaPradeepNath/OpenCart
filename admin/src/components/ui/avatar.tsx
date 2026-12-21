@@ -1,5 +1,5 @@
-import { cn } from "@/lib/cn";
-import { initials } from "@/lib/format";
+import { cn } from "@/utils/cn";
+import { initials } from "@/utils/format";
 
 const TONES = [
   "from-[#5b8cff] to-[#2c6bfa]",
@@ -12,7 +12,8 @@ const TONES = [
 
 function toneFor(seed: string) {
   let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < seed.length; i += 1)
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   return TONES[hash % TONES.length] as string;
 }
 
@@ -35,26 +36,43 @@ export function Avatar({
         "inline-grid place-items-center overflow-hidden bg-gradient-to-br text-white",
         rounded === "full" ? "rounded-full" : "rounded-[10px]",
         toneFor(name),
-        className,
+        className
       )}
       style={{ width: size, height: size, fontSize: Math.max(10, size * 0.36) }}
       aria-hidden
     >
-      {src ? <img src={src} alt="" className="size-full object-cover" /> : <span className="font-semibold tracking-wide">{initials(name)}</span>}
+      {src ? (
+        <img src={src} alt="" className="size-full object-cover" />
+      ) : (
+        <span className="font-semibold tracking-wide">{initials(name)}</span>
+      )}
     </span>
   );
 }
 
-export function ProductThumb({ name, src, size = 36 }: { name: string; src?: string | null; size?: number }) {
+export function ProductThumb({
+  name,
+  src,
+  size = 36,
+}: {
+  name: string;
+  src?: string | null;
+  size?: number;
+}) {
   return (
     <span
-      className="inline-grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-border bg-surface-muted"
+      className="border-border bg-surface-muted inline-grid shrink-0 place-items-center overflow-hidden rounded-[10px] border"
       style={{ width: size, height: size }}
     >
       {src ? (
         <img src={src} alt="" className="size-full object-cover" />
       ) : (
-        <span className={cn("grid size-full place-items-center bg-gradient-to-br text-[11px] font-semibold text-white/95", toneFor(name))}>
+        <span
+          className={cn(
+            "grid size-full place-items-center bg-gradient-to-br text-[11px] font-semibold text-white/95",
+            toneFor(name)
+          )}
+        >
           {initials(name).slice(0, 2)}
         </span>
       )}

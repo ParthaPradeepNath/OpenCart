@@ -1,13 +1,25 @@
 "use client";
 
-import { EChartsLineChart, type ChartConfig } from "@/components/evilcharts/charts/echarts-line-chart";
-import { formatDayMonth } from "@/lib/format";
+import {
+  type ChartConfig,
+  EChartsLineChart,
+} from "@/components/evilcharts/charts/echarts-line-chart";
+import { formatDayMonth } from "@/utils/format";
 
 export type TrafficPoint = { day: string; pageViews: number; visitors: number };
 
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
-export function TrafficLineChart({ points, loading }: { points: TrafficPoint[]; loading?: boolean }) {
+export function TrafficLineChart({
+  points,
+  loading,
+}: {
+  points: TrafficPoint[];
+  loading?: boolean;
+}) {
   const config = {
     pageViews: {
       label: "Page views",
@@ -34,7 +46,11 @@ export function TrafficLineChart({ points, loading }: { points: TrafficPoint[]; 
   const stride = Math.max(1, Math.ceil(rows.length / 8));
 
   return (
-    <div className="h-full min-h-[220px] w-full" role="img" aria-label="Page views and visitors per day">
+    <div
+      className="h-full min-h-[220px] w-full"
+      role="img"
+      aria-label="Page views and visitors per day"
+    >
       <EChartsLineChart
         data={loading ? [] : rows}
         config={config}
@@ -54,21 +70,42 @@ export function TrafficLineChart({ points, loading }: { points: TrafficPoint[]; 
               interval: 0,
               fontSize: 10,
               margin: 8,
-              formatter: (value: string, index: number) => (index % stride === 0 ? value : ""),
+              formatter: (value: string, index: number) =>
+                index % stride === 0 ? value : "",
             },
           },
         }}
       >
-        <EChartsLineChart.XAxis tickFormatter={(value, index) => (index % stride === 0 ? value : "")} />
-        <EChartsLineChart.YAxis hideDots tickFormatter={(value) => compact.format(value)} />
+        <EChartsLineChart.XAxis
+          tickFormatter={(value, index) => (index % stride === 0 ? value : "")}
+        />
+        <EChartsLineChart.YAxis
+          hideDots
+          tickFormatter={(value) => compact.format(value)}
+        />
         <EChartsLineChart.Grid />
-        <EChartsLineChart.Legend variant="rounded-square" align="right" verticalAlign="top" isClickable />
+        <EChartsLineChart.Legend
+          variant="rounded-square"
+          align="right"
+          verticalAlign="top"
+          isClickable
+        />
         <EChartsLineChart.Tooltip />
-        <EChartsLineChart.Line dataKey="pageViews" strokeVariant="solid" strokeWidth={2} isClickable>
+        <EChartsLineChart.Line
+          dataKey="pageViews"
+          strokeVariant="solid"
+          strokeWidth={2}
+          isClickable
+        >
           <EChartsLineChart.Dot variant="colored-border" />
           <EChartsLineChart.ActiveDot variant="default" />
         </EChartsLineChart.Line>
-        <EChartsLineChart.Line dataKey="visitors" strokeVariant="solid" strokeWidth={2} isClickable>
+        <EChartsLineChart.Line
+          dataKey="visitors"
+          strokeVariant="solid"
+          strokeWidth={2}
+          isClickable
+        >
           <EChartsLineChart.Dot variant="colored-border" />
           <EChartsLineChart.ActiveDot variant="default" />
         </EChartsLineChart.Line>

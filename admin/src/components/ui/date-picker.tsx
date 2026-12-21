@@ -1,10 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Calendar, ChevronDown } from "@/components/icons";
+import { type ReactNode, useEffect, useState } from "react";
+
+import { Calendar, ChevronDown } from "@/components/common/icons";
 import { Button } from "@/components/ui/button";
 import { Calendar as CalendarPanel } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/cn";
-import { formatIsoDay, parseIsoDay, toIsoDay } from "@/lib/format";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/utils/cn";
+import { formatIsoDay, parseIsoDay, toIsoDay } from "@/utils/format";
 
 type DatePickerProps = {
   value?: string;
@@ -64,14 +69,17 @@ export function DatePicker({
           aria-invalid={invalid || undefined}
           className={cn(
             "h-10 w-full justify-start gap-2 px-3 text-left text-sm font-normal shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
-            "focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/12",
+            "focus-visible:border-primary/60 focus-visible:ring-primary/12 focus-visible:ring-4 focus-visible:outline-none",
             !value && "text-subtle-foreground",
-            invalid && "border-danger focus-visible:border-danger focus-visible:ring-danger/15",
-            className,
+            invalid &&
+              "border-danger focus-visible:border-danger focus-visible:ring-danger/15",
+            className
           )}
         >
-          <Calendar className="size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate">{selected ? formatIsoDay(value) : placeholder}</span>
+          <Calendar className="text-muted-foreground size-4 shrink-0" />
+          <span className="truncate">
+            {selected ? formatIsoDay(value) : placeholder}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -90,11 +98,11 @@ export function DatePicker({
           }}
           {...range}
         />
-        <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
+        <div className="border-border flex items-center justify-between gap-2 border-t px-3 py-2">
           <button
             type="button"
             onClick={() => commit(toIsoDay(new Date()))}
-            className="rounded-[8px] px-2 py-1 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+            className="text-muted-foreground hover:bg-surface-hover hover:text-foreground rounded-[8px] px-2 py-1 text-[12px] font-medium transition-colors"
           >
             Today
           </button>
@@ -102,7 +110,7 @@ export function DatePicker({
             <button
               type="button"
               onClick={() => commit("")}
-              className="rounded-[8px] px-2 py-1 text-[12px] font-medium text-danger transition-colors hover:bg-danger-soft"
+              className="text-danger hover:bg-danger-soft rounded-[8px] px-2 py-1 text-[12px] font-medium transition-colors"
             >
               Clear
             </button>
@@ -132,7 +140,7 @@ function formatRange(range: { from?: Date; to?: Date }): string {
   if (!range.to) return "Pick an end date";
   return `${range.from.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} – ${range.to.toLocaleDateString(
     "en-US",
-    { month: "short", day: "numeric", year: "numeric" },
+    { month: "short", day: "numeric", year: "numeric" }
   )}`;
 }
 
@@ -159,12 +167,16 @@ export function DateRangePicker({
   align = "end",
 }: DateRangePickerProps) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<{ from: Date | undefined; to?: Date | undefined }>({ from: undefined });
+  const [draft, setDraft] = useState<{
+    from: Date | undefined;
+    to?: Date | undefined;
+  }>({ from: undefined });
   const range = monthRange();
   const storedLabel = formatStoredRange(value);
 
   useEffect(() => {
-    if (open) setDraft({ from: parseIsoDay(value.from), to: parseIsoDay(value.to) });
+    if (open)
+      setDraft({ from: parseIsoDay(value.from), to: parseIsoDay(value.to) });
   }, [open, value.from, value.to]);
 
   const apply = () => {
@@ -178,17 +190,29 @@ export function DateRangePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="secondary" size="sm" className={cn("h-9 gap-2 bg-surface", className)}>
-          <Calendar className="size-4 text-muted-foreground" />
-          <span className="text-[12.5px] font-medium">{label ?? (storedLabel || placeholder)}</span>
-          <ChevronDown className="size-3.5 text-subtle-foreground" />
+        <Button
+          variant="secondary"
+          size="sm"
+          className={cn("bg-surface h-9 gap-2", className)}
+        >
+          <Calendar className="text-muted-foreground size-4" />
+          <span className="text-[12.5px] font-medium">
+            {label ?? (storedLabel || placeholder)}
+          </span>
+          <ChevronDown className="text-subtle-foreground size-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-auto p-0" onEscapeKeyDown={(event) => event.stopPropagation()}>
+      <PopoverContent
+        align={align}
+        className="w-auto p-0"
+        onEscapeKeyDown={(event) => event.stopPropagation()}
+      >
         <div className="flex w-[min(calc(100vw-2rem),300px)] flex-col sm:w-auto sm:min-w-[420px] sm:flex-row">
           {presets.length > 0 ? (
-            <div className="flex flex-col gap-0.5 border-b border-border p-2 sm:w-[148px] sm:border-b-0 sm:border-r">
-              <p className="px-2 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Quick pick</p>
+            <div className="border-border flex flex-col gap-0.5 border-b p-2 sm:w-[148px] sm:border-r sm:border-b-0">
+              <p className="text-subtle-foreground px-2 py-1.5 text-[10.5px] font-semibold tracking-[0.06em] uppercase">
+                Quick pick
+              </p>
               {presets.map((preset) => (
                 <button
                   key={preset.value}
@@ -199,7 +223,9 @@ export function DateRangePicker({
                   }}
                   className={cn(
                     "flex h-8 items-center rounded-[8px] px-2 text-left text-[12.5px] font-medium transition-colors",
-                    activePreset === preset.value ? "bg-primary-soft text-primary" : "text-foreground hover:bg-surface-hover",
+                    activePreset === preset.value
+                      ? "bg-primary-soft text-primary"
+                      : "text-foreground hover:bg-surface-hover"
                   )}
                 >
                   {preset.label}
@@ -217,13 +243,26 @@ export function DateRangePicker({
               onSelect={(next) => setDraft(next ?? { from: undefined })}
               {...range}
             />
-            <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
-              <span className="truncate text-[11.5px] text-muted-foreground">{formatRange(draft)}</span>
+            <div className="border-border flex items-center justify-between gap-2 border-t px-3 py-2">
+              <span className="text-muted-foreground truncate text-[11.5px]">
+                {formatRange(draft)}
+              </span>
               <div className="flex shrink-0 gap-1.5">
-                <Button variant="ghost" size="sm" className="h-7 px-2 text-[12px]" onClick={() => setOpen(false)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-[12px]"
+                  onClick={() => setOpen(false)}
+                >
                   Cancel
                 </Button>
-                <Button variant="primary" size="sm" className="h-7 px-2.5 text-[12px]" disabled={!draft.from} onClick={apply}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="h-7 px-2.5 text-[12px]"
+                  disabled={!draft.from}
+                  onClick={apply}
+                >
                   Apply
                 </Button>
               </div>
