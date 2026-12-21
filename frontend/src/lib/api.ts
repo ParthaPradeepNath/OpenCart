@@ -1,53 +1,30 @@
-export class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-    this.name = "ApiError";
-  }
-}
+type Params = Record<string, string | number | undefined>;
 
-type RequestOptions = Omit<RequestInit, "body"> & { body?: unknown; query?: Record<string, string | number | undefined> };
-
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, query, headers, ...rest } = options;
+function buildUrl(path: string, params?: Params) {
   const url = new URL(path, window.location.origin);
-  if (query) {
-    for (const [key, value] of Object.entries(query)) {
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
     }
   }
+  return `${url.pathname}${url.search}`;
+}
 
-  const response = await fetch(url, {
-    ...rest,
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
     credentials: "include",
-    headers: {
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      ...headers,
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+    ...init,
   });
-
+  const text = await response.text();
+  const body = text ? JSON.parse(text) : null;
   if (!response.ok) {
-    let message = response.statusText || "Request failed";
-    try {
-      const payload = (await response.json()) as { error?: { message?: string } | string; message?: string };
-      if (typeof payload.error === "string") message = payload.error;
-      else if (payload.error?.message) message = payload.error.message;
-      else if (payload.message) message = payload.message;
-    } catch {
-      // non-JSON error body
-    }
-    throw new ApiError(message, response.status);
+    throw new Error(body?.error?.message ?? "Something went wrong. Try again.");
   }
-
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return body as T;
 }
 
 export const api = {
-  get: <T>(path: string, query?: RequestOptions["query"]) => request<T>(path, { method: "GET", query }),
-  post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
-  patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
-  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  get: <T>(path: string, params?: Params) => request<T>(buildUrl(path, params)),
+  post: <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) }),
 };

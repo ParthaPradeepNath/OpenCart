@@ -2,10 +2,16 @@
   "name": "opencart",
   "private": true,
   "type": "module",
-  "workspaces": ["frontend", "backend", "shared"],
+  "workspaces": [
+    "admin",
+    "frontend",
+    "backend",
+    "shared"
+  ],
   "scripts": {
     "dev": "bun run --parallel --filter '*' dev",
-    "dev:frontend": "bun run --filter @opencart/admin dev",
+    "dev:frontend": "bun run --filter @opencart/frontend dev",
+    "dev:admin": "bun run --filter @opencart/admin dev",
     "dev:backend": "bun run --filter @opencart/api dev",
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",

@@ -7,27 +7,7 @@
         "typescript": "^5.9.3",
       },
     },
-    "backend": {
-      "name": "@opencart/api",
-      "version": "0.0.1",
-      "dependencies": {
-        "@fastify/cookie": "^11.0.2",
-        "@fastify/cors": "^11.1.0",
-        "@opencart/shared": "workspace:*",
-        "better-auth": "^1.7.31",
-        "drizzle-orm": "^0.44.7",
-        "fastify": "^5.12.10",
-        "pg": "^8.16.3",
-        "zod": "^4.1.13",
-      },
-      "devDependencies": {
-        "@types/node": "^24.7.0",
-        "@types/pg": "^8.15.5",
-        "drizzle-kit": "^0.31.11",
-        "typescript": "^5.9.3",
-      },
-    },
-    "frontend": {
+    "admin": {
       "name": "@opencart/admin",
       "version": "0.0.1",
       "dependencies": {
@@ -69,6 +49,50 @@
         "typescript": "^5.9.3",
         "vite": "^8.4.4",
         "vitest": "^3.2.4",
+      },
+    },
+    "backend": {
+      "name": "@opencart/api",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fastify/cookie": "^11.0.2",
+        "@fastify/cors": "^11.1.0",
+        "@opencart/shared": "workspace:*",
+        "better-auth": "^1.7.31",
+        "drizzle-orm": "^0.44.7",
+        "fastify": "^5.12.10",
+        "pg": "^8.16.3",
+        "zod": "^4.1.13",
+      },
+      "devDependencies": {
+        "@types/node": "^24.7.0",
+        "@types/pg": "^8.15.5",
+        "drizzle-kit": "^0.31.11",
+        "typescript": "^5.9.3",
+      },
+    },
+    "frontend": {
+      "name": "@opencart/frontend",
+      "version": "0.0.1",
+      "dependencies": {
+        "@fontsource-variable/inter": "^5.2.8",
+        "@opencart/shared": "workspace:*",
+        "@tanstack/react-query": "^5.108.9",
+        "clsx": "^2.1.1",
+        "motion": "^14.14.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-router-dom": "^7.18.8",
+        "tailwind-merge": "^3.3.1",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/react": "^19.2.2",
+        "@types/react-dom": "^19.2.2",
+        "@vitejs/plugin-react": "^6.3.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "^5.9.3",
+        "vite": "^8.4.4",
       },
     },
     "shared": {
@@ -204,9 +228,11 @@
 
     "@noble/hashes": ["@noble/hashes@2.5.1", "", {}, "sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g=="],
 
-    "@opencart/admin": ["@opencart/admin@workspace:frontend"],
+    "@opencart/admin": ["@opencart/admin@workspace:admin"],
 
     "@opencart/api": ["@opencart/api@workspace:backend"],
+
+    "@opencart/frontend": ["@opencart/frontend@workspace:frontend"],
 
     "@opencart/shared": ["@opencart/shared@workspace:shared"],
 

@@ -16,6 +16,7 @@ import { discountRoutes } from "./routes/discounts";
 import { financeRoutes } from "./routes/finances";
 import { settingsRoutes } from "./routes/settings";
 import { orderRoutes } from "./routes/orders";
+import { storeRoutes } from "./routes/store";
 import { productRoutes } from "./routes/products";
 
 export type SessionUser = {
@@ -87,7 +88,7 @@ export async function buildApp() {
   app.addHook("onRequest", async (request, reply) => {
     const url = request.url;
     if (!url.startsWith("/api/")) return;
-    if (url.startsWith("/api/auth/") || url.startsWith("/api/health")) return;
+    if (url.startsWith("/api/auth/") || url.startsWith("/api/health") || url.startsWith("/api/store/")) return;
 
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session) {
@@ -117,6 +118,7 @@ export async function buildApp() {
   app.register(settingsRoutes, { prefix: "/api" });
   app.register(aiRoutes, { prefix: "/api" });
   app.register(accountRoutes, { prefix: "/api" });
+  app.register(storeRoutes, { prefix: "/api" });
 
   return app;
 }
