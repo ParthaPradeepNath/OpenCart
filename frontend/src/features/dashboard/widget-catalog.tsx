@@ -1,5 +1,5 @@
 import type { DashboardSummary, KpiKey } from "@opencart/shared";
-import { CUSTOMER_SEGMENT_LABEL, CUSTOMER_SEGMENTS, formatCents } from "@opencart/shared";
+import { CUSTOMER_SEGMENT_LABEL, CUSTOMER_SEGMENTS, formatCents, formatCompactCents } from "@opencart/shared";
 import {
   ChartColumn,
   ChartPie,
@@ -291,13 +291,6 @@ function TileSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-function compactMoney(cents: number) {
-  const value = cents / 100;
-  if (Math.abs(value) >= 1_000_000) return `$${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  if (Math.abs(value) >= 10_000) return `$${(value / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
-  return formatCents(cents);
-}
-
 function TileStat({ label, value, delta }: { label: string; value: string; delta?: number }) {
   return (
     <div className="min-w-0">
@@ -385,7 +378,7 @@ export function WidgetTileBody({
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <TileStat label="Visitors" value={formatCompact(visitors?.value ?? 0)} delta={visitors?.deltaPct} />
           <TileStat label="Orders" value={formatCompact(orders?.value ?? 0)} delta={orders?.deltaPct} />
-          <TileStat label="Profit" value={compactMoney(data.profit.totalCents)} delta={data.profit.deltaPct} />
+          <TileStat label="Profit" value={formatCompactCents(data.profit.totalCents)} delta={data.profit.deltaPct} />
           <TileStat label="Repeat rate" value={`${data.repeatCustomerRate.ratePct}%`} />
         </div>
       );
@@ -409,7 +402,7 @@ export function WidgetTileBody({
       return (
         <div>
           <div className="flex items-end justify-between gap-3">
-            <TileStat label="Total profit" value={compactMoney(data.profit.totalCents)} delta={data.profit.deltaPct} />
+            <TileStat label="Total profit" value={formatCompactCents(data.profit.totalCents)} delta={data.profit.deltaPct} />
             <span className="text-[10.5px] text-subtle-foreground">{data.profit.comparisonLabel}</span>
           </div>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-[52px] w-full text-warning" aria-hidden>

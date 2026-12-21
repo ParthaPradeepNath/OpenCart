@@ -9,6 +9,8 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   SEED_ADMIN_EMAIL: z.string().email().default("admin@opencart.dev"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("opencart1234"),
+  SEED_BUYER_EMAIL: z.string().email().default("buyer@opencart.dev"),
+  SEED_BUYER_PASSWORD: z.string().min(8).default("buyer1234"),
   GEMINI_API_KEY: z.string().optional(),
 });
 

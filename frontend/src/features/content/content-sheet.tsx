@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "notch-toast";
 import { useCreateContent, useDeleteContent, useUpdateContent, type ContentItem } from "./api";
 
@@ -83,7 +83,6 @@ export function ContentSheet({
       <SheetContent width="max-w-[640px]">
         <SheetHeader>
           <SheetTitle>{item ? "Edit content" : "New content"}</SheetTitle>
-          <SheetDescription>Plain text with paragraph breaks. A rich-text editor arrives with the A7 polish pass.</SheetDescription>
         </SheetHeader>
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">

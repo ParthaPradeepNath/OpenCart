@@ -1,17 +1,39 @@
-export const CURRENCY = "USD";
+export const CURRENCY = "INR";
+
+const LOCALES: Record<string, string> = { INR: "en-IN", USD: "en-US" };
+
+function localeFor(currency: string) {
+  return LOCALES[currency] ?? "en-US";
+}
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
 
 function formatter(currency: string) {
   let cached = formatterCache.get(currency);
   if (!cached) {
-    cached = new Intl.NumberFormat("en-US", {
+    cached = new Intl.NumberFormat(localeFor(currency), {
       style: "currency",
       currency,
       minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
+      maximumFractionDigits: currency === "INR" ? 0 : 2,
     });
     formatterCache.set(currency, cached);
+  }
+  return cached;
+}
+
+const compactCache = new Map<string, Intl.NumberFormat>();
+
+function compactFormatter(currency: string) {
+  let cached = compactCache.get(currency);
+  if (!cached) {
+    cached = new Intl.NumberFormat(localeFor(currency), {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumSignificantDigits: 3,
+    });
+    compactCache.set(currency, cached);
   }
   return cached;
 }
@@ -21,11 +43,12 @@ export function formatCents(cents: number, currency = CURRENCY): string {
 }
 
 export function formatCompactCents(cents: number, currency = CURRENCY): string {
-  const value = cents / 100;
-  if (Math.abs(value) >= 1_000_000) {
-    return `${formatter(currency).format(Number((value / 1_000_000).toFixed(1)))}M`;
-  }
-  return formatCents(cents, currency);
+  return compactFormatter(currency).format(cents / 100);
+}
+
+/** Compact currency for chart axes and tiles, from a plain (non-cent) amount. */
+export function formatCompactMoney(value: number, currency = CURRENCY): string {
+  return compactFormatter(currency).format(value);
 }
 
 export function centsFromInput(input: string): number {

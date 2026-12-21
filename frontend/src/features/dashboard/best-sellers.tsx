@@ -31,11 +31,10 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
   };
 
   return (
-    <Card className="animate-rise overflow-hidden" style={{ animationDelay: "180ms" }}>
+    <Card className="animate-rise flex flex-1 flex-col overflow-hidden" style={{ animationDelay: "180ms" }}>
       <div className="flex items-center justify-between px-5 py-4">
         <div>
           <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Best Selling Products</h3>
-          <p className="mt-0.5 text-[11.5px] text-subtle-foreground">Ranked by units sold in the selected period</p>
         </div>
         <button
           type="button"
@@ -48,16 +47,16 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-left">
+        <table className="flush-table card-table w-full min-w-[560px] border-collapse text-left">
           <thead>
-            <tr className="border-y border-border bg-surface-muted/50">
+            <tr>
               <th className="w-[92px] px-5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">ID</th>
               {COLUMNS.map((column) => (
                 <th
                   key={column.key}
                   className={cn(
-                    "px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
-                    column.key !== "name" && "text-right",
+                    "py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
+                    column.key === "rating" ? "pl-3 pr-5" : "px-3",
                     column.className,
                   )}
                 >
@@ -76,7 +75,7 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
           <tbody>
             {loading
               ? Array.from({ length: 5 }).map((_, index) => (
-                  <tr key={index} className="border-b border-border last:border-0">
+                  <tr key={index}>
                     <td className="px-5 py-3">
                       <Skeleton className="h-3 w-14" />
                     </td>
@@ -87,18 +86,18 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
                       </div>
                     </td>
                     <td className="px-3 py-3">
-                      <Skeleton className="ml-auto h-3 w-14" />
+                      <Skeleton className=" h-3 w-14" />
                     </td>
                     <td className="px-3 py-3">
-                      <Skeleton className="ml-auto h-3 w-16" />
+                      <Skeleton className=" h-3 w-16" />
                     </td>
-                    <td className="px-3 py-3">
-                      <Skeleton className="ml-auto h-3 w-10" />
+                    <td className="py-3 pl-3 pr-5">
+                      <Skeleton className=" h-3 w-10" />
                     </td>
                   </tr>
                 ))
               : rows.map((item) => (
-                  <tr key={item.productId} className="group border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60">
+                  <tr key={item.productId} className="group transition-colors">
                     <td className="px-5 py-2.5 text-[12px] font-medium text-subtle-foreground tabular">{`#${item.sku.replace(/\D/g, "").slice(0, 5)}`}</td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2.5">
@@ -106,9 +105,9 @@ export function BestSellers({ items, loading }: { items?: BestSeller[]; loading?
                         <span className="truncate text-[12.5px] font-medium">{item.name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(item.unitsSold)} sold</td>
-                    <td className="px-3 py-2.5 text-right text-[12.5px] font-medium tabular">{formatCents(item.revenueCents)}</td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2.5 text-[12.5px] text-muted-foreground tabular">{formatNumber(item.unitsSold)} sold</td>
+                    <td className="px-3 py-2.5 text-[12.5px] font-medium tabular">{formatCents(item.revenueCents)}</td>
+                    <td className="py-2.5 pl-3 pr-5">
                       <span className="inline-flex items-center gap-1 text-[12.5px] font-medium tabular">
                         <span className="text-[#f5a623]">★</span>
                         {item.rating.toFixed(1)}

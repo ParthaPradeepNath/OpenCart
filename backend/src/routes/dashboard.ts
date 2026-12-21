@@ -105,7 +105,7 @@ async function bestSellers(from: string, to: string): Promise<BestSeller[]> {
       and o.created_at < ${`${addDays(to, 1)}T00:00:00Z`}
     group by p.id, p.sku, p.name, p.image_url, p.rating
     order by "unitsSold" desc
-    limit 5
+    limit 6
   `);
   return numberedRows<BestSeller>(result);
 }

@@ -11,7 +11,7 @@ import { applyTheme, useUiStore } from "@/lib/ui-store";
 import { CommandPalette } from "./command-palette";
 
 const NOTIFICATIONS = [
-  { title: "New order #10564", body: "2 items · $284.00 · online store", time: "4m" },
+  { title: "New order #10564", body: "2 items · ₹284 · online store", time: "4m" },
   { title: "Low stock: Studio Reference Over-Ear Monitors", body: "6 units left, threshold 12", time: "22m" },
   { title: "Refund requested on #10481", body: "Customer says the parcel arrived damaged", time: "1h" },
 ];
@@ -47,7 +47,7 @@ export function Topbar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-xl md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 bg-background/70 px-4 backdrop-blur-xl md:px-6">
       <Button variant="ghost" size="iconSm" className="lg:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open menu">
         <PanelLeft />
       </Button>
@@ -58,7 +58,7 @@ export function Topbar() {
       <button
         type="button"
         onClick={() => setPaletteOpen(true)}
-        className="group flex h-9 w-full max-w-[320px] items-center gap-2.5 rounded-[10px] border border-border bg-surface-muted/70 px-3 text-left text-[13px] text-subtle-foreground transition-colors hover:border-border-strong hover:bg-surface-muted"
+        className="group flex h-9 w-full max-w-[320px] items-center gap-2.5 rounded-[10px] border border-border bg-surface-muted px-3 text-left text-[13px] text-subtle-foreground transition-colors hover:border-border-strong hover:bg-surface-muted"
       >
         <Search className="size-4" />
         <span className="flex-1">Search anything…</span>

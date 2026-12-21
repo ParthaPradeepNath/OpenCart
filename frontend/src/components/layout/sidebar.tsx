@@ -38,9 +38,6 @@ function NavRow({ item, collapsed, depth = 0 }: { item: NavItem; collapsed: bool
           : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
       )}
     >
-      {active && !collapsed ? (
-        <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-primary" />
-      ) : null}
       {depth === 0 ? (
         <Icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-subtle-foreground group-hover:text-muted-foreground")} />
       ) : (
@@ -70,6 +67,7 @@ function OrdersBadge() {
 
 function FinancesRow({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const { pathname } = useLocation();
+  const setSidebarCollapsed = useUiStore((state) => state.setSidebarCollapsed);
   const childActive = item.children?.some((child) => pathname === child.to) ?? false;
   const [open, setOpen] = useState(childActive);
   const Icon = item.icon;
@@ -78,7 +76,15 @@ function FinancesRow({ item, collapsed }: { item: NavItem; collapsed: boolean })
     <div>
       <button
         type="button"
-        onClick={() => (collapsed ? undefined : setOpen((value) => !value))}
+        aria-label={item.label}
+        onClick={() => {
+          if (collapsed) {
+            setSidebarCollapsed(false);
+            setOpen(true);
+            return;
+          }
+          setOpen((value) => !value);
+        }}
         aria-expanded={open}
         className={cn(
           "group relative flex h-10 w-full items-center gap-3 rounded-[10px] text-[13.5px] font-medium transition-colors",
@@ -124,15 +130,14 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
         {!collapsed ? <span className="text-[17px] font-semibold tracking-[-0.02em]">OpenCart</span> : null}
       </div>
 
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4">
+      <nav className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 pb-4 pt-3">
         <div className="space-y-0.5">
-          <p className={cn("mb-1 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-subtle-foreground", collapsed && "sr-only")}>Menu</p>
           {NAV.filter((item) => visible(item, role)).map((item) => (
             <NavRow key={item.to} item={item} collapsed={collapsed} />
           ))}
         </div>
 
-        <div className="my-3 h-px bg-border" />
+        <div className="pt-2" />
 
         <div className="space-y-0.5">
           {NAV_SECONDARY.filter((item) => visible(item, role)).map((item) =>
@@ -144,12 +149,12 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
           )}
         </div>
 
-        <div className="my-3 h-px bg-border" />
-
-        <div className="space-y-0.5">
-          {NAV_FOOTER.filter((item) => visible(item, role)).map((item) => (
-            <NavRow key={item.to} item={item} collapsed={collapsed} />
-          ))}
+        <div className="mt-auto pt-6">
+          <div className="space-y-0.5">
+            {NAV_FOOTER.filter((item) => visible(item, role)).map((item) => (
+              <NavRow key={item.to} item={item} collapsed={collapsed} />
+            ))}
+          </div>
         </div>
       </nav>
     </div>
@@ -163,7 +168,7 @@ export function Sidebar() {
     <>
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 ease-out lg:flex",
+          "hidden shrink-0 bg-transparent transition-[width] duration-200 ease-out lg:flex",
           sidebarCollapsed ? "w-[76px]" : "w-[268px]",
         )}
       >

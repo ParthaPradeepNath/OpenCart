@@ -92,7 +92,6 @@ export function SettingsPage() {
     <div className="flex flex-col gap-5 p-4 md:p-6">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Settings</h1>
-        <p className="mt-0.5 text-[12.5px] text-muted-foreground">Profile, team, notifications, taxes and integrations.</p>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-border pb-2">
@@ -276,22 +275,22 @@ export function SettingsPage() {
             </h2>
             <span className="text-[11.5px] text-subtle-foreground">Owner sees all · admin · support: orders and customers only</span>
           </div>
-          <table className="w-full border-collapse text-left">
+          <table className="flush-table flat w-full border-collapse text-left">
             <tbody>
               {(team.data ?? []).map((member) => (
-                <tr key={member.id} className="border-t border-border">
+                <tr key={member.id}>
                   <td className="px-5 py-3">
                     <p className="text-[12.5px] font-medium">{member.name}</p>
                     <p className="text-[11px] text-subtle-foreground">{member.email}</p>
                   </td>
                   <td className="px-5 py-3 text-[11.5px] text-subtle-foreground">Joined {formatDate(member.createdAt, { year: undefined })}</td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-5 py-3">
                     <select
                       value={member.role}
                       disabled={!isOwner}
                       onChange={(event) => setRole.mutate({ id: member.id, role: event.target.value })}
                       aria-label={`Role for ${member.name}`}
-                      className="h-8 rounded-[8px] border border-border-strong bg-surface px-2 text-[12px] capitalize focus:border-primary/60 focus:outline-none disabled:opacity-60"
+                      className="h-8 rounded-[8px] border border-border-strong bg-surface pl-2 pr-8 text-[12px] capitalize focus:border-primary/60 focus:outline-none disabled:opacity-60"
                     >
                       <option value="owner">Owner</option>
                       <option value="admin">Admin</option>

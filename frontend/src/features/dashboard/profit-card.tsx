@@ -1,11 +1,11 @@
 import type { CustomerMix, ProfitSummary } from "@opencart/shared";
-import { formatCents, formatCompactCents, CUSTOMER_SEGMENT_LABEL } from "@opencart/shared";
+import { formatCents, formatCompactCents, formatCompactMoney, CUSTOMER_SEGMENT_LABEL } from "@opencart/shared";
 import { ChartColumn, Download, MoreHorizontal, ShoppingBag, Store, Users } from "@/components/icons";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { cn } from "@/lib/cn";
-import { formatDayMonth, formatNumber } from "@/lib/format";
+import { formatIsoDay, formatNumber } from "@/lib/format";
 import { useNavigate } from "react-router-dom";
 import { toast } from "notch-toast";
 import { useMemo } from "react";
@@ -13,15 +13,33 @@ import { areaChartOption, EChart, tooltipCard, useChartPalette } from "@/compone
 import { DeltaBadge } from "./kpi-card";
 
 const SEGMENT_STYLE = {
-  retailer: { icon: ShoppingBag, color: "bg-primary", text: "text-primary", soft: "bg-primary-soft" },
-  distributor: { icon: Users, color: "bg-success", text: "text-success", soft: "bg-success-soft" },
-  wholesaler: { icon: Store, color: "bg-warning", text: "text-warning", soft: "bg-warning-soft" },
+  retailer: {
+    icon: ShoppingBag,
+    text: "text-primary",
+    bar: "linear-gradient(90deg, #3b5bfd, #93a5ff)",
+  },
+  distributor: {
+    icon: Users,
+    text: "text-success",
+    bar: "linear-gradient(90deg, #2f8f4e, #8fd0a3)",
+  },
+  wholesaler: {
+    icon: Store,
+    text: "text-warning",
+    bar: "linear-gradient(90deg, #f97316, #fbbf24)",
+  },
 } as const;
 
 type ChartPoint = { month: string; value: number; previous: number; date: string };
 
+function dayMonth(date: string) {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return `${parsed.getUTCDate()} ${parsed.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })}`;
+}
+
 function exportProfit(points: ProfitSummary["points"]) {
-  const rows: (string | number)[][] = [["Date", "Profit (USD)", "Previous period (USD)"]];
+  const rows: (string | number)[][] = [["Date", "Profit (INR)", "Previous period (INR)"]];
   for (const point of points) rows.push([point.date, (point.valueCents / 100).toFixed(2), (point.previousValueCents / 100).toFixed(2)]);
   const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -49,106 +67,103 @@ export function ProfitCard({ profit, customers, loading }: { profit?: ProfitSumm
   const option = useMemo(
     () =>
       areaChartOption(palette, {
-        categories: data.map((point) => point.month),
+        categories: data.map((point) => dayMonth(point.date)),
         series: [
           { key: "previous", label: "Previous period", values: data.map((point) => point.previous), color: palette.borderStrong, dashed: true },
           { key: "value", label: "This period", values: data.map((point) => point.value), color: palette.primary, fill: true },
         ],
-        yFormatter: (value) => `$${Math.round(value / 1000)}k`,
+        yFormatter: (value) => (value === 0 ? "0" : formatCompactMoney(value)),
         tooltip: (index) => {
           const point = data[index];
           if (!point) return "";
-          return tooltipCard(palette, formatDayMonth(point.date), [
-            { label: "This period", value: formatCents(point.value * 100), color: palette.primary },
-            { label: "Previous", value: formatCents(point.previous * 100), color: palette.borderStrong },
-          ]);
+          return tooltipCard(
+            palette,
+            formatIsoDay(point.date),
+            [
+              { label: "this month", value: formatCents(Math.round(point.value) * 100), color: palette.primary },
+              { label: "last month", value: formatCents(Math.round(point.previous) * 100), color: palette.borderStrong, dash: true },
+            ],
+            { titleBold: true, indicator: "line", inline: true },
+          );
         },
       }),
     [palette, data],
   );
 
-  const totalCustomers = (customers ?? []).reduce((sum, item) => sum + item.count, 0);
-
   return (
     <Card className="animate-rise overflow-hidden">
-      <div className="px-5 pt-5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Total Profit</h3>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="iconSm" aria-label="Profit card options">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onSelect={() => navigate("/analytics")}>
-                <ChartColumn />
-                View in Analytics
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  if (!profit?.points.length) {
-                    toast.error("Profit data is still loading");
-                    return;
-                  }
-                  exportProfit(profit.points);
-                  toast.success("Profit exported as CSV");
-                }}
-              >
-                <Download />
-                Export profit CSV
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <div className="flex flex-col gap-4 p-5 pb-4 lg:flex-row lg:items-stretch lg:gap-6">
+        <div className="flex w-full shrink-0 flex-col lg:w-[260px]">
+          <h3 className="text-[19px] font-semibold tracking-[-0.02em]">Total Profit</h3>
+          <div className="mt-5 lg:mt-auto">
+            <p className="text-[42px] font-semibold leading-none tracking-[-0.035em] tabular">{formatCompactCents(profit?.totalCents ?? 0)}</p>
+            <div className="mt-3 flex items-center gap-2.5">
+              <DeltaBadge value={profit?.deltaPct ?? 0} />
+              <span className="text-[13px] text-muted-foreground">vs. last period</span>
+            </div>
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-[30px] font-semibold leading-none tracking-[-0.03em] tabular">
-            {formatCompactCents(profit?.totalCents ?? 0)}
-          </span>
-          <DeltaBadge value={profit?.deltaPct ?? 0} />
-          <span className="text-[11.5px] text-subtle-foreground">
-            vs. <span className="tabular">{formatCompactCents(profit?.previousTotalCents ?? 0)}</span> last period
-          </span>
+
+        <div className="min-w-0 flex-1">
+          {loading ? (
+            <div className="skeleton h-[214px] rounded-xl" />
+          ) : (
+            <EChart option={option} height={214} ariaLabel="Profit by day compared with the previous period" />
+          )}
         </div>
       </div>
 
-      <div className="mt-4 w-full">
-        {loading ? (
-          <div className="skeleton mx-5 h-[180px] rounded-xl" />
-        ) : (
-          <EChart option={option} height={196} ariaLabel="Profit by day compared with the previous period" />
-        )}
-      </div>
+      <div className="px-5 pb-5">
+        <div className="rounded-[18px] border border-border p-4">
+          <div className="flex items-center justify-between">
+            <p className="text-[15px] font-semibold">Customers</p>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="iconSm" aria-label="Profit card options">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => navigate("/analytics")}>
+                  <ChartColumn />
+                  View in Analytics
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => {
+                    if (!profit?.points.length) {
+                      toast.error("Profit data is still loading");
+                      return;
+                    }
+                    exportProfit(profit.points);
+                    toast.success("Profit exported as CSV");
+                  }}
+                >
+                  <Download />
+                  Export profit CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-      <CardContent className="mt-1 border-t border-border pt-4">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-[13px] font-semibold">Customers</p>
-          <span className="text-[11.5px] text-subtle-foreground">
-            <span className="font-medium text-foreground tabular">{formatNumber(totalCustomers)}</span> total
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {(customers ?? []).map((item) => {
-            const style = SEGMENT_STYLE[item.segment];
-            const Icon = style.icon;
-            const share = totalCustomers === 0 ? 0 : Math.round((item.count / totalCustomers) * 100);
-            return (
-              <div key={item.segment} className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", style.soft, style.text)}>
-                    <Icon className="size-3.5" />
-                  </span>
-                  <span className="truncate text-[16px] font-semibold tracking-[-0.02em] tabular">{formatNumber(item.count)}</span>
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:gap-5">
+            {(customers ?? []).map((item) => {
+              const style = SEGMENT_STYLE[item.segment];
+              const Icon = style.icon;
+              return (
+                <div key={item.segment} className="relative min-w-0 pb-4 pl-3">
+                  <span aria-hidden className={cn("absolute bottom-[5px] left-0 top-0 w-[2.5px] rounded-full", style.text)} style={{ backgroundColor: "currentColor" }} />
+                  <div className="flex items-center gap-2">
+                    <Icon className={cn("size-4 shrink-0", style.text)} />
+                    <span className="truncate text-[22px] font-semibold leading-none tracking-[-0.02em] tabular">{formatNumber(item.count)}</span>
+                  </div>
+                  <p className="mt-2 truncate text-[12px] text-muted-foreground">{CUSTOMER_SEGMENT_LABEL[item.segment]}s</p>
+                  <span aria-hidden className="absolute bottom-0 left-0 right-0 h-[6px] rounded-[4px]" style={{ background: style.bar }} />
                 </div>
-                <p className="mt-1.5 truncate text-[11.5px] text-muted-foreground">{CUSTOMER_SEGMENT_LABEL[item.segment]}</p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div className={cn("h-full rounded-full transition-[width] duration-500", style.color)} style={{ width: `${share}%` }} />
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </CardContent>
+      </div>
     </Card>
   );
 }

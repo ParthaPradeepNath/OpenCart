@@ -63,7 +63,7 @@ function AnswerCard({ message, onFeedback }: { message: Extract<Message, { role:
                 type="button"
                 aria-label="Good answer"
                 onClick={() => onFeedback("up")}
-                className={cn("grid size-6 place-items-center rounded-md text-subtle-foreground hover:bg-surface-hover", feedback === "up" && "text-success")}
+                className={cn("grid size-6 place-items-center rounded-md text-subtle-foreground", feedback === "up" && "text-success")}
               >
                 <Check className="size-3.5" />
               </button>
@@ -71,7 +71,7 @@ function AnswerCard({ message, onFeedback }: { message: Extract<Message, { role:
                 type="button"
                 aria-label="Bad answer"
                 onClick={() => onFeedback("down")}
-                className={cn("grid size-6 place-items-center rounded-md text-subtle-foreground hover:bg-surface-hover", feedback === "down" && "text-danger")}
+                className={cn("grid size-6 place-items-center rounded-md text-subtle-foreground", feedback === "down" && "text-danger")}
               >
                 ×
               </button>
@@ -139,7 +139,7 @@ function SeoTool() {
             id="seo-product"
             value={productId}
             onChange={(event) => setProductId(event.target.value)}
-            className="h-9 w-full rounded-[9px] border border-border-strong bg-surface px-2 text-[12px] focus:border-primary/60 focus:outline-none"
+            className="h-9 w-full rounded-[9px] border border-border-strong bg-surface pl-2 pr-8 text-[12px] focus:border-primary/60 focus:outline-none"
           >
             <option value="">Choose…</option>
             {(products?.items ?? []).map((product) => (
@@ -155,7 +155,7 @@ function SeoTool() {
             id="seo-tone"
             value={tone}
             onChange={(event) => setTone(event.target.value)}
-            className="h-9 w-full rounded-[9px] border border-border-strong bg-surface px-2 text-[12px] focus:border-primary/60 focus:outline-none"
+            className="h-9 w-full rounded-[9px] border border-border-strong bg-surface pl-2 pr-8 text-[12px] focus:border-primary/60 focus:outline-none"
           >
             <option value="plain">Plain</option>
             <option value="premium">Premium</option>
@@ -212,7 +212,7 @@ function FraudTool() {
         value={orderId}
         onChange={(event) => setOrderId(event.target.value)}
         aria-label="Order to score"
-        className="h-9 w-full rounded-[9px] border border-border-strong bg-surface px-2 text-[12px] focus:border-primary/60 focus:outline-none"
+        className="h-9 w-full rounded-[9px] border border-border-strong bg-surface pl-2 pr-8 text-[12px] focus:border-primary/60 focus:outline-none"
       >
         <option value="">Pick a paid order…</option>
         {(orders?.items ?? []).map((order) => (
@@ -262,7 +262,7 @@ function AdsTool() {
         value={preset}
         onChange={(event) => setPreset(event.target.value)}
         aria-label="Ads period"
-        className="h-9 w-full rounded-[9px] border border-border-strong bg-surface px-2 text-[12px] focus:border-primary/60 focus:outline-none"
+        className="h-9 w-full rounded-[9px] border border-border-strong bg-surface pl-2 pr-8 text-[12px] focus:border-primary/60 focus:outline-none"
       >
         <option value="7d">Last 7 days</option>
         <option value="30d">Last 30 days</option>
@@ -354,7 +354,6 @@ export function AssistantPage() {
             AI Assistant
             <Badge tone="violet">Gemini · {status.data?.model ?? "flash"}</Badge>
           </h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Ask about your store, or run one of the four tools. Read-only unless you press the button.</p>
         </div>
         <span className="text-[11.5px] text-subtle-foreground">
           {usage.data ? `${formatNumber(usage.data.messages)} questions today · ${formatNumber(usage.data.tokens)} / ${formatNumber(usage.data.cap)} tokens` : ""}

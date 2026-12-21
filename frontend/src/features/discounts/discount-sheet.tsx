@@ -2,12 +2,13 @@ import type { Discount, DiscountScope, DiscountType } from "@opencart/shared";
 import { DISCOUNT_SCOPES, formatCents } from "@opencart/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { FieldError, Input, Label } from "@/components/ui/input";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import { toast } from "notch-toast";
 import { useCreateDiscount, useDeleteDiscount, useUpdateDiscount, type DiscountInput } from "./api";
@@ -81,7 +82,7 @@ export function DiscountSheet({
   const remove = useDeleteDiscount();
 
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
-  const { register, handleSubmit, reset, watch, setValue, formState } = form;
+  const { register, handleSubmit, reset, watch, setValue, control, formState } = form;
   const errors = formState.errors;
 
   useEffect(() => {
@@ -149,7 +150,6 @@ export function DiscountSheet({
       <SheetContent width="max-w-[540px]">
         <SheetHeader>
           <SheetTitle>{discount ? `Edit ${discount.code}` : "New discount"}</SheetTitle>
-          <SheetDescription>Codes apply at checkout once the storefront ships. Usage is tracked per customer.</SheetDescription>
         </SheetHeader>
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -217,12 +217,37 @@ export function DiscountSheet({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="startsAt">Starts</Label>
-                <Input id="startsAt" type="date" aria-invalid={Boolean(errors.startsAt)} {...register("startsAt")} />
+                <Controller
+                  control={control}
+                  name="startsAt"
+                  render={({ field }) => (
+                    <DatePicker
+                      id="startsAt"
+                      value={field.value}
+                      onChange={field.onChange}
+                      invalid={Boolean(errors.startsAt)}
+                      className="h-10 px-3 text-sm"
+                    />
+                  )}
+                />
                 <FieldError>{errors.startsAt?.message}</FieldError>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="endsAt">Ends</Label>
-                <Input id="endsAt" type="date" {...register("endsAt")} />
+                <Controller
+                  control={control}
+                  name="endsAt"
+                  render={({ field }) => (
+                    <DatePicker
+                      id="endsAt"
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="No end date"
+                      clearable
+                      className="h-10 px-3 text-sm"
+                    />
+                  )}
+                />
               </div>
             </div>
 
@@ -230,7 +255,7 @@ export function DiscountSheet({
               <Label htmlFor="scope">Applies to</Label>
               <select
                 id="scope"
-                className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-2.5 text-sm focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
+                className="h-10 w-full rounded-[10px] border border-border-strong bg-surface pl-2.5 pr-8 text-sm focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
                 {...register("scope")}
               >
                 {DISCOUNT_SCOPES.map((scope) => (
@@ -297,7 +322,7 @@ export function DiscountSheet({
             </div>
           </SheetBody>
 
-          <SheetFooter className="flex items-center justify-between gap-2">
+          <SheetFooter className={cn("flex items-center gap-2", discount ? "justify-between" : "justify-end")}>
             {discount ? (
               <Button
                 variant="ghost"
@@ -311,11 +336,9 @@ export function DiscountSheet({
               >
                 Delete
               </Button>
-            ) : (
-              <span className="text-[11px] text-subtle-foreground">Codes are unique and case-insensitive.</span>
-            )}
+            ) : null}
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => onOpenChange(false)}>
+              <Button variant="danger" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button variant="primary" type="submit" disabled={pending}>

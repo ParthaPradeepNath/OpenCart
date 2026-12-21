@@ -116,25 +116,25 @@ export function OrderDetailPage() {
               <h2 className="text-[14px] font-semibold">Items</h2>
               <span className="text-[11.5px] text-subtle-foreground">{formatNumber(order.items.reduce((sum, item) => sum + item.qty, 0))} units</span>
             </div>
-            <table className="w-full border-collapse text-left">
+            <table className="flush-table flat w-full border-collapse text-left">
               <thead>
-                <tr className="border-y border-border bg-surface-muted/40">
+                <tr>
                   <th className="px-5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Product</th>
-                  <th className="px-3 py-2 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Qty</th>
-                  <th className="px-3 py-2 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Unit</th>
-                  <th className="px-5 py-2 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Total</th>
+                  <th className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Qty</th>
+                  <th className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Unit</th>
+                  <th className="px-5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {order.items.map((item) => (
-                  <tr key={item.id} className="border-b border-border last:border-0">
+                  <tr key={item.id} className="">
                     <td className="px-5 py-3">
                       <p className="text-[12.5px] font-medium">{item.name}</p>
                       <p className="text-[11px] text-subtle-foreground tabular">{item.sku}</p>
                     </td>
-                    <td className="px-3 py-3 text-right text-[12.5px] text-muted-foreground tabular">{item.qty}</td>
-                    <td className="px-3 py-3 text-right text-[12.5px] text-muted-foreground tabular">{formatCents(item.unitPriceCents)}</td>
-                    <td className="px-5 py-3 text-right text-[12.5px] font-medium tabular">{formatCents(item.unitPriceCents * item.qty)}</td>
+                    <td className="px-3 py-3 text-[12.5px] text-muted-foreground tabular">{item.qty}</td>
+                    <td className="px-3 py-3 text-[12.5px] text-muted-foreground tabular">{formatCents(item.unitPriceCents)}</td>
+                    <td className="px-5 py-3 text-[12.5px] font-medium tabular">{formatCents(item.unitPriceCents * item.qty)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -273,7 +273,7 @@ export function OrderDetailPage() {
             {order.shippingAddress.country}
           </p>
         ) : null}
-        <table className="mt-4 w-full text-sm">
+        <table className="flush-table mt-4 w-full text-sm">
           <thead>
             <tr>
               <th className="text-left">Item</th>

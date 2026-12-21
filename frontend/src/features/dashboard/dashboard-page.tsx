@@ -1,10 +1,9 @@
 import type { DashboardSummary } from "@opencart/shared";
 import { useMemo, useState } from "react";
-import { Calendar, ChevronDown, Download, Plus, SlidersHorizontal } from "@/components/icons";
+import { ChevronDown, Download, SlidersHorizontal } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-picker";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { useUiStore } from "@/lib/ui-store";
 import { toast } from "notch-toast";
@@ -89,7 +88,8 @@ export function DashboardPage() {
   const [widgetDialogOpen, setWidgetDialogOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useDashboardSummary(range);
 
-  const presetLabel = PRESETS.find((preset) => preset.value === range.preset)?.label ?? "Last 30 days";
+  const isCustomRange = Boolean(range.from && range.to);
+  const presetLabel = isCustomRange ? "Custom range" : (PRESETS.find((preset) => preset.value === range.preset)?.label ?? "Last 30 days");
 
   const exportCsv = () => {
     if (!data) {
@@ -102,7 +102,7 @@ export function DashboardPage() {
     rows.push([]);
     rows.push(["Product", "SKU", "Units sold", "Revenue (cents)", "Rating"]);
     for (const item of data.bestSellers) rows.push([item.name, item.sku, item.unitsSold, item.revenueCents, item.rating]);
-    downloadCsv(`dashboard-${range.preset}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    downloadCsv(`dashboard-${isCustomRange ? `${range.from}_${range.to}` : range.preset}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     toast.success("Dashboard exported as CSV");
   };
 
@@ -117,31 +117,17 @@ export function DashboardPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Dashboard</h1>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">Your store at a glance — sales, traffic and customers.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="secondary" size="sm" className="h-9 gap-2 bg-surface">
-                  <Calendar className="size-4 text-muted-foreground" />
-                  <span className="text-[12.5px] font-medium">{rangeLabel}</span>
-                  <ChevronDown className="size-3.5 text-subtle-foreground" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[240px]">
-                <p className="px-2.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Date range</p>
-                {PRESETS.map((preset) => (
-                  <DropdownMenuItem
-                    key={preset.value}
-                    onSelect={() => setRange({ preset: preset.value })}
-                    className={cn(range.preset === preset.value && "bg-primary-soft text-primary")}
-                  >
-                    {preset.label}
-                  </DropdownMenuItem>
-                ))}
-              </PopoverContent>
-            </Popover>
+            <DateRangePicker
+              value={{ from: range.from, to: range.to }}
+              label={rangeLabel}
+              presets={PRESETS}
+              activePreset={!isCustomRange ? range.preset : undefined}
+              onPresetSelect={(preset) => setRange({ preset: preset as RangeState["preset"] })}
+              onChange={(next) => setRange((current) => ({ preset: current.preset, from: next.from, to: next.to }))}
+            />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -154,7 +140,7 @@ export function DashboardPage() {
                 {PRESETS.map((preset) => (
                   <DropdownMenuItem key={preset.value} onSelect={() => setRange({ preset: preset.value })}>
                     {preset.label}
-                    {range.preset === preset.value ? <span className="ml-auto size-1.5 rounded-full bg-primary" /> : null}
+                    {!isCustomRange && range.preset === preset.value ? <span className="ml-auto size-1.5 rounded-full bg-primary" /> : null}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -198,11 +184,6 @@ export function DashboardPage() {
         </div>
 
         <AddWidgetDrawer open={widgetDialogOpen} onOpenChange={setWidgetDialogOpen} />
-
-        <div className="flex items-center justify-center gap-2 pb-2 pt-1 text-[11px] text-subtle-foreground">
-          <Plus className="size-3" />
-          Add widgets from Add widget and drag their handle to reorder.
-        </div>
       </div>
     </WidgetDndProvider>
   );

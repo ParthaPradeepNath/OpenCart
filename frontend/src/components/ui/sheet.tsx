@@ -1,60 +1,126 @@
-import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "@keyline-icons/react/duotone/icons/x";
-import type * as React from "react";
+import { X } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 
-export const Sheet = Dialog.Root;
-export const SheetTrigger = Dialog.Trigger;
-export const SheetClose = Dialog.Close;
+const SPRING = { type: "spring", stiffness: 340, damping: 34, mass: 0.9 } as const;
 
-type SheetContentProps = React.ComponentProps<typeof Dialog.Content> & {
+const SheetContext = createContext<{ close: () => void } | null>(null);
+
+function useSheetClose() {
+  const context = useContext(SheetContext);
+  if (!context) throw new Error("Sheet components must be used inside <Sheet>");
+  return context.close;
+}
+
+export function Sheet({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+
+  useEffect(() => {
+    if (!open) {
+      returnFocusRef.current?.focus?.();
+      return;
+    }
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, close]);
+
+  return createPortal(
+    <AnimatePresence>
+      {open ? (
+        <div className="fixed inset-0 z-50">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={close}
+            className="absolute inset-0 bg-[#0b1220]/45 backdrop-blur-[2px]"
+          />
+          <SheetContext.Provider value={{ close }}>{children}</SheetContext.Provider>
+        </div>
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+type SheetContentProps = {
+  className?: string;
+  children?: ReactNode;
   side?: "right" | "left";
   width?: string;
 };
 
-export function SheetContent({ className, children, side = "right", width = "max-w-[440px]", ...props }: SheetContentProps) {
+export function SheetContent({ className, children, side = "right", width = "max-w-[520px]" }: SheetContentProps) {
+  const close = useSheetClose();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => panelRef.current?.focus(), 30);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0b1220]/45 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
-      <Dialog.Content
-        className={cn(
-          "fixed inset-y-0 z-50 flex w-full flex-col bg-surface shadow-pop outline-none",
-          side === "right"
-            ? "right-0 rounded-l-[24px] data-[state=open]:animate-sheet-in-right"
-            : "left-0 rounded-r-[24px] data-[state=open]:animate-sheet-in-left",
-          width,
-          className,
-        )}
-        {...props}
+    <motion.div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      initial={{ x: "100%" }}
+      animate={{ x: 0 }}
+      exit={{ x: "100%" }}
+      transition={SPRING}
+      className={cn(
+        "absolute inset-y-4 flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[24px] border border-border bg-surface shadow-pop outline-none",
+        side === "right" ? "right-4" : "left-4",
+        width,
+        className,
+      )}
+    >
+      {children}
+      <button
+        type="button"
+        onClick={close}
+        aria-label="Close"
+        className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
       >
-        {children}
-        <Dialog.Close
-          aria-label="Close"
-          className="absolute right-4 top-4 grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-        >
-          <X className="size-[18px]" />
-        </Dialog.Close>
-      </Dialog.Content>
-    </Dialog.Portal>
+        <X className="size-[18px]" />
+      </button>
+    </motion.div>
   );
 }
 
-export function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("border-b border-border px-6 py-5", className)} {...props} />;
+export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("border-b border-dashed border-border-strong px-6 py-4 pr-16", className)} {...props} />;
 }
 
-export function SheetTitle({ className, ...props }: React.ComponentProps<typeof Dialog.Title>) {
-  return <Dialog.Title className={cn("text-[17px] font-semibold tracking-[-0.01em]", className)} {...props} />;
+export function SheetTitle({ className, ...props }: ComponentProps<"h2">) {
+  return <h2 className={cn("text-[19px] font-semibold tracking-[-0.02em]", className)} {...props} />;
 }
 
-export function SheetDescription({ className, ...props }: React.ComponentProps<typeof Dialog.Description>) {
-  return <Dialog.Description className={cn("mt-1 text-[13px] text-muted-foreground", className)} {...props} />;
+export function SheetDescription({ className, ...props }: ComponentProps<"p">) {
+  return <p className={cn("mt-1 text-[12.5px] text-muted-foreground", className)} {...props} />;
 }
 
-export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+export function SheetBody({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("flex-1 overflow-y-auto px-6 py-5", className)} {...props} />;
 }
 
-export function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("border-t border-border px-6 py-4", className)} {...props} />;
+export function SheetFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("border-t border-dashed border-border-strong px-6 py-3", className)} {...props} />;
 }

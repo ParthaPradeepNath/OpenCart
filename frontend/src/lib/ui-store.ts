@@ -10,6 +10,7 @@ type UiState = {
   widgetLayout: string[];
   removedCards: string[];
   toggleSidebar: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   setMobileSidebar: (open: boolean) => void;
   setTheme: (theme: ThemeMode) => void;
   addWidget: (id: string, index?: number) => void;
@@ -29,6 +30,7 @@ export const useUiStore = create<UiState>()(
       widgetLayout: [],
       removedCards: [],
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+      setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
       setMobileSidebar: (open) => set({ mobileSidebarOpen: open }),
       setTheme: (theme) => set({ theme }),
       addWidget: (id, index) =>

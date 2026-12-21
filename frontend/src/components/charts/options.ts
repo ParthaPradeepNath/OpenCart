@@ -4,19 +4,45 @@ import type { ChartOption } from "./echart";
 
 const FONT = '"Inter Variable", ui-sans-serif, system-ui, sans-serif';
 
-export function tooltipCard(palette: ChartPalette, title: string, rows: { label: string; value: string; color?: string }[]) {
+export type TooltipRow = { label: string; value: string; color?: string; dash?: boolean };
+
+export function tooltipCard(
+  palette: ChartPalette,
+  title: string,
+  rows: TooltipRow[],
+  options: { titleBold?: boolean; indicator?: "dot" | "line"; inline?: boolean } = {},
+) {
+  const { titleBold = false, indicator = "dot", inline = false } = options;
   const body = rows
-    .map(
-      (row) => `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:3px">
-        ${row.color ? `<span style="width:6px;height:6px;border-radius:999px;background:${row.color};display:inline-block"></span>` : ""}
+    .map((row) => {
+      const marker = row.color
+        ? indicator === "line"
+          ? `<span style="width:14px;height:2px;border-radius:2px;flex:none;${
+              row.dash
+                ? `background-image:repeating-linear-gradient(90deg, ${row.color} 0 3.5px, transparent 3.5px 6px);`
+                : `background:${row.color};`
+            }"></span>`
+          : `<span style="width:6px;height:6px;border-radius:999px;background:${row.color};display:inline-block"></span>`
+        : "";
+
+      if (inline) {
+        return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px">
+          ${marker}
+          <span style="font-weight:600;color:${palette.text}">${row.value}</span>
+          <span style="color:#8b95a9">${row.label}</span>
+        </div>`;
+      }
+
+      return `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:3px">
+        ${marker}
         <span style="color:#8b95a9">${row.label}</span>
         <span style="margin-left:auto;font-weight:600;color:${palette.text}">${row.value}</span>
-      </div>`,
-    )
+      </div>`;
+    })
     .join("");
 
-  return `<div style="background:${palette.surface};border:1px solid ${palette.border};border-radius:10px;padding:8px 10px;box-shadow:0 12px 32px -10px rgba(16,24,40,0.22);font-family:${FONT};min-width:132px">
-    <div style="font-size:10.5px;color:${palette.subtle}">${title}</div>${body}</div>`;
+  return `<div style="background:${palette.surface};border:1px solid ${palette.border};border-radius:12px;padding:9px 11px;box-shadow:0 12px 32px -10px rgba(16,24,40,0.22);font-family:${FONT};min-width:${inline ? 176 : 132}px">
+    <div style="${titleBold ? `font-size:12.5px;font-weight:600;color:${palette.text};margin-bottom:2px` : `font-size:10.5px;color:${palette.subtle}`}">${title}</div>${body}</div>`;
 }
 
 function baseGrid(_palette: ChartPalette) {
@@ -71,6 +97,7 @@ export function areaChartOption(
     grid: baseGrid(palette),
     tooltip: {
       trigger: "axis",
+      confine: true,
       backgroundColor: "transparent",
       borderWidth: 0,
       padding: 0,

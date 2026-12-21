@@ -1,143 +1,370 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Check, ShieldCheck, Sparkles, Zap } from "@/components/icons";
+import { toast } from "notch-toast";
+import { Eye, EyeOff, Lock, LogIn, Mail, ShoppingBag, Store, User, UserPlus } from "@/components/icons";
 import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
-import { signIn } from "@/lib/auth-client";
+import { cn } from "@/lib/cn";
+import { isBuyer, signIn, signUp, type SignupRole } from "@/lib/auth-client";
 
-const HIGHLIGHTS = [
-  { icon: Zap, title: "Orders in one screen", body: "See a new order and ship it without leaving the page." },
-  { icon: Sparkles, title: "Numbers you trust", body: "Profit, repeat rate and stock from one source of truth." },
-  { icon: ShieldCheck, title: "Every action audited", body: "Refunds and status changes record who and when." },
+type Shot = { id: string; alt: string; ratio: string };
+
+const leftColumn: Shot[] = [
+  { id: "photo-1524758631624-e2822e304c36", alt: "A wooden desk and chair in a sunlit studio", ratio: "aspect-[4/3]" },
+  { id: "photo-1506794778202-cad84cf45f1d", alt: "Portrait of a man in a dark t-shirt", ratio: "aspect-[4/5]" },
+  { id: "photo-1441986300917-64674bd600d8", alt: "Racks of clothing inside a boutique", ratio: "aspect-[3/2]" },
+  { id: "photo-1523275335684-37898b6baf30", alt: "A minimal wristwatch on a light background", ratio: "aspect-square" },
+  { id: "photo-1586023492125-27b2c045efd7", alt: "A soft chair in a bright living room", ratio: "aspect-[4/5]" },
 ];
+
+const rightColumn: Shot[] = [
+  { id: "photo-1445205170230-053b83016050", alt: "A rail of neutral coats and knitwear", ratio: "aspect-[3/4]" },
+  { id: "photo-1503602642458-232111445657", alt: "A pale wooden stool against a blue wall", ratio: "aspect-square" },
+  { id: "photo-1483985988355-763728e1935b", alt: "Shopping bags carried through a city street", ratio: "aspect-[4/5]" },
+  { id: "photo-1542291026-7eec264c27ff", alt: "A red sneaker in flight", ratio: "aspect-[3/2]" },
+  { id: "photo-1521572163474-6864f9cf17ab", alt: "A plain white t-shirt on a hanger", ratio: "aspect-[3/4]" },
+];
+
+const photo = (id: string, width = 720) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=70`;
+
+const DEMO = {
+  seller: { email: "admin@opencart.dev", password: "opencart1234" },
+  buyer: { email: "buyer@opencart.dev", password: "buyer1234" },
+} as const;
+
+const ROLES = [
+  { value: "seller", label: "Seller", icon: Store },
+  { value: "buyer", label: "Buyer", icon: ShoppingBag },
+] as const satisfies readonly { value: SignupRole; label: string; icon: typeof Store }[];
+
+function ImageColumn({ shots, direction, duration }: { shots: Shot[]; direction: "up" | "down"; duration: number }) {
+  const loop = [...shots, ...shots];
+  return (
+    <div className="relative min-w-0 flex-1 overflow-hidden">
+      <div
+        className={cn("login-column flex flex-col", direction === "up" ? "login-column-up" : "login-column-down")}
+        style={{ animationDuration: `${duration}s` }}
+      >
+        {loop.map((shot, index) => (
+          <div key={`${shot.id}-${index}`} className="pb-4">
+            <img
+              src={photo(shot.id)}
+              alt={index < shots.length ? shot.alt : ""}
+              aria-hidden={index >= shots.length}
+              draggable={false}
+              loading={index < 3 ? "eager" : "lazy"}
+              className={cn("w-full rounded-[10px] object-cover", shot.ratio)}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin@opencart.dev");
-  const [password, setPassword] = useState("opencart1234");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [role, setRole] = useState<SignupRole>("seller");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState<string>(DEMO.seller.email);
+  const [password, setPassword] = useState<string>(DEMO.seller.password);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  const pickRole = (next: SignupRole) => {
+    setRole(next);
+    setError(null);
+    if (mode === "login") {
+      setEmail(DEMO[next].email);
+      setPassword(DEMO[next].password);
+    }
+  };
+
+  const switchMode = (next: "login" | "signup") => {
+    setMode(next);
+    setError(null);
+    if (next === "signup") {
+      setEmail("");
+      setPassword("");
+      setName("");
+    } else {
+      setEmail(DEMO[role].email);
+      setPassword(DEMO[role].password);
+    }
+  };
+
+  const land = (signedInRole: string | undefined) => {
+    const buyer = isBuyer(signedInRole);
+    if (buyer !== (role === "buyer")) {
+      toast(`${buyer ? "That’s a buyer account" : "That’s a seller account"} — opening the ${buyer ? "buyer" : "seller"} side.`, {
+        duration: 3200,
+      });
+    }
+    navigate(buyer ? "/account" : "/", { replace: true });
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const { error: authError } = await signIn.email({ email, password });
+
+    if (mode === "signup") {
+      const { data, error: authError } = await signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+      });
+      setPending(false);
+      if (authError) {
+        setError(authError.message ?? "Couldn’t create that account.");
+        return;
+      }
+      toast.success(role === "buyer" ? "Buyer account created" : "Seller account created");
+      land((data?.user as { role?: string } | undefined)?.role);
+      return;
+    }
+
+    const { data, error: authError } = await signIn.email({ email: email.trim(), password });
     setPending(false);
     if (authError) {
       setError(authError.message ?? "That email and password don’t match.");
       return;
     }
-    navigate("/", { replace: true });
+    land((data?.user as { role?: string } | undefined)?.role);
   };
 
+  const fieldClass =
+    "h-11 rounded-[12px] border-[#e5e8ed] bg-white pl-10 text-[13.5px] text-[#0c101b] shadow-[0_1px_2px_rgba(16,24,40,0.04)] placeholder:text-[#98a1b2] focus:border-[#2c6bfa]/60 focus:ring-[#2c6bfa]/12";
+
+  const signup = mode === "signup";
+
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="relative hidden overflow-hidden bg-[#101a34] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -left-24 top-1/3 size-[420px] rounded-full bg-[#2c6bfa]/40 blur-[120px]" />
-        <div className="pointer-events-none absolute -right-20 bottom-0 size-[320px] rounded-full bg-[#7c5cfc]/30 blur-[100px]" />
-
-        <div className="relative flex items-center gap-2.5">
-          <BrandMark size={32} />
-          <span className="text-[17px] font-semibold tracking-[-0.02em]">OpenCart</span>
-        </div>
-
-        <div className="relative max-w-[440px]">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white/50">Seller dashboard</p>
-          <h1 className="mt-3 text-[34px] font-semibold leading-[1.15] tracking-[-0.03em]">
-            Run the store from one calm place.
-          </h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-white/65">
-            Products, orders, customers and money — with the numbers behind every decision.
-          </p>
-
-          <div className="mt-9 space-y-4">
-            {HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="flex gap-3">
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-white/10 text-white/85">
-                    <Icon className="size-4" />
-                  </span>
-                  <div>
-                    <p className="text-[13px] font-medium">{item.title}</p>
-                    <p className="text-[12px] leading-relaxed text-white/55">{item.body}</p>
-                  </div>
-                </div>
-              );
-            })}
+    <div className="grid min-h-screen bg-[#07080a] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="relative hidden overflow-hidden bg-[#07080a] lg:block">
+        <div className="absolute inset-0 flex gap-4 p-4">
+          <div className="flex min-w-0 flex-[1.12] flex-col">
+            <ImageColumn shots={leftColumn} direction="up" duration={46} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <ImageColumn shots={rightColumn} direction="down" duration={58} />
           </div>
         </div>
 
-        <div className="relative flex items-center gap-4 text-[11.5px] text-white/45">
-          <span className="inline-flex items-center gap-1.5"><Check className="size-3.5" /> WCAG 2.1 AA</span>
-          <span className="inline-flex items-center gap-1.5"><Check className="size-3.5" /> 8-hour idle timeout</span>
-          <span className="inline-flex items-center gap-1.5"><Check className="size-3.5" /> Session revoke</span>
+        <div className="login-edge login-edge-top" aria-hidden />
+        <div className="login-edge login-edge-bottom" aria-hidden />
+
+        <div className="absolute left-7 top-7 flex items-center gap-2.5 rounded-full bg-white/[0.06] py-1.5 pl-1.5 pr-3.5 text-white ring-1 ring-white/15 backdrop-blur-md">
+          <BrandMark size={26} />
+          <span className="text-[13px] font-semibold tracking-[-0.01em]">OpenCart</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-[400px]">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <BrandMark size={30} />
-            <span className="text-[16px] font-semibold tracking-[-0.02em]">OpenCart</span>
-          </div>
-
-          <h2 className="text-[24px] font-semibold tracking-[-0.02em]">Welcome back</h2>
-          <p className="mt-1 text-[13px] text-muted-foreground">Sign in to your seller dashboard.</p>
-
-          <form onSubmit={submit} className="mt-7 space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@store.com"
-                aria-invalid={Boolean(error)}
-                required
-              />
+      <div className="flex bg-[#07080a] p-4 sm:p-5">
+        <div className="login-form-frame flex flex-1 items-center justify-center px-6 py-12 sm:px-10">
+          <div className="w-full max-w-[384px]">
+            <div className="mb-7 flex items-center gap-2.5 lg:hidden">
+              <BrandMark size={30} />
+              <span className="text-[16px] font-semibold tracking-[-0.02em]">OpenCart</span>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <button type="button" className="text-[11.5px] font-medium text-primary hover:underline">
-                  Forgot password?
+            <div className="inline-flex rounded-full bg-[#f1f2f5] p-1 ring-1 ring-inset ring-[#e7e9ee]">
+              {[
+                { value: "login" as const, label: "Login", icon: LogIn },
+                { value: "signup" as const, label: "Sign Up", icon: UserPlus },
+              ].map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => switchMode(tab.value)}
+                  aria-pressed={mode === tab.value}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+                    mode === tab.value ? "bg-white text-[#0c101b] shadow-[0_1px_2px_rgba(16,24,40,0.12)]" : "text-[#667085] hover:text-[#0c101b]",
+                  )}
+                >
+                  <tab.icon className="size-[15px]" />
+                  {tab.label}
                 </button>
-              </div>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-invalid={Boolean(error)}
-                required
-              />
+              ))}
             </div>
 
-            <FieldError>{error}</FieldError>
+            <h1 className="mt-6 text-[27px] font-semibold leading-tight tracking-[-0.025em] text-[#0c101b]">
+              {signup ? "Create your account" : "Welcome back"}
+            </h1>
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={pending}>
-              {pending ? "Signing in…" : "Sign in"}
-              {!pending ? <ArrowUpRight className="size-3.5" /> : null}
-            </Button>
-          </form>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {ROLES.map((option) => {
+                const selected = role === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => pickRole(option.value)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "flex items-center justify-center gap-2.5 rounded-[12px] border px-3 py-3 transition-colors",
+                      selected
+                        ? "border-[#2c6bfa] bg-[#f5f8ff] shadow-[0_0_0_3px_rgba(44,107,250,0.1)]"
+                        : "border-[#e5e8ed] bg-white hover:border-[#cfd4dd]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-8 shrink-0 place-items-center rounded-[9px] transition-colors",
+                        selected ? "bg-[#2c6bfa]/10 text-[#2c6bfa]" : "bg-[#f4f5f7] text-[#667085]",
+                      )}
+                    >
+                      <option.icon className="size-[17px]" />
+                    </span>
+                    <span className="text-[13px] font-semibold text-[#0c101b]">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="mt-6 rounded-[12px] border border-border bg-surface px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Seeded owner</p>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              <span className="font-medium text-foreground">admin@opencart.dev</span> · opencart1234
+            <form onSubmit={submit} className="mt-5 space-y-4">
+              {signup ? (
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="text-[13px] font-medium text-[#0c101b]">Full name</Label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3.5 top-1/2 size-[17px] -translate-y-1/2 text-[#667085]" />
+                    <Input
+                      id="name"
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Asha Menon"
+                      aria-invalid={Boolean(error)}
+                      className={fieldClass}
+                      required
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-[13px] font-medium text-[#0c101b]">Email address</Label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-[17px] -translate-y-1/2 text-[#667085]" />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@store.com"
+                    aria-invalid={Boolean(error)}
+                    className={fieldClass}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-baseline justify-between">
+                  <Label htmlFor="password" className="text-[13px] font-medium text-[#0c101b]">Password</Label>
+                  {signup ? null : (
+                    <button
+                      type="button"
+                      onClick={() => toast("Ask the store owner to reset it from Settings → Team.", { duration: 3200 })}
+                      className="text-[12px] font-medium text-[#475467] transition-colors hover:text-[#0c101b]"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-[17px] -translate-y-1/2 text-[#667085]" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder={signup ? "At least 8 characters" : "Enter your password"}
+                    aria-invalid={Boolean(error)}
+                    className={cn(fieldClass, "pr-11")}
+                    minLength={8}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((current) => !current)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-2.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-[7px] text-[#667085] transition-colors hover:bg-[#f1f2f5] hover:text-[#0c101b]"
+                  >
+                    {showPassword ? <EyeOff className="size-[17px]" /> : <Eye className="size-[17px]" />}
+                  </button>
+                </div>
+              </div>
+
+              <FieldError>{error}</FieldError>
+
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full rounded-[12px] bg-[#2c6bfa] text-[14px] text-white shadow-[0_6px_16px_-8px_rgba(44,107,250,0.7)] hover:bg-[#1d59e6]"
+                disabled={pending}
+              >
+                {pending ? (
+                  <>
+                    <span className="size-4 animate-spin rounded-full border-2 border-white/35 border-t-white" aria-hidden />
+                    {signup ? "Creating account…" : "Signing in…"}
+                  </>
+                ) : signup ? (
+                  `Create ${role} account`
+                ) : (
+                  "Log in"
+                )}
+              </Button>
+            </form>
+
+            {signup ? null : (
+              <div className="mt-6 rounded-[12px] border border-[#eef0f3] bg-[#f5f6f8] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#667085]">Demo accounts</p>
+                <div className="mt-2 space-y-1.5">
+                  {(["seller", "buyer"] as const).map((account) => (
+                    <div key={account} className="flex items-center justify-between gap-3">
+                      <p className="min-w-0 truncate text-[12px] leading-relaxed text-[#475467]">
+                        <span className="mr-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#98a1b2]">{account}</span>
+                        <span className="font-medium tabular text-[#0c101b]">{DEMO[account].email}</span>
+                        <span className="px-1.5 text-[#98a1b2]">·</span>
+                        <span className="tabular">{DEMO[account].password}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail(DEMO[account].email);
+                          setPassword(DEMO[account].password);
+                          pickRole(account);
+                          setError(null);
+                        }}
+                        className="shrink-0 text-[11.5px] font-medium text-[#2c6bfa] hover:underline"
+                      >
+                        Use it
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="mt-6 text-center text-[12px] text-[#667085]">
+              {signup ? "Already have an account?" : "Don’t have an account yet?"}{" "}
+              <button
+                type="button"
+                onClick={() => switchMode(signup ? "login" : "signup")}
+                className="font-semibold text-[#0c101b] underline decoration-[#c6ccd8] decoration-1 underline-offset-2 transition-colors hover:text-[#2c6bfa] hover:decoration-[#2c6bfa]"
+              >
+                {signup ? "Log in" : "Sign up"}
+              </button>
             </p>
           </div>
-
-          <p className="mt-6 text-center text-[11.5px] text-subtle-foreground">
-            Need access? Ask the store owner to invite you from Settings → Team.
-          </p>
         </div>
       </div>
     </div>

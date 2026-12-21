@@ -1,7 +1,7 @@
 import { Outlet, Navigate } from "react-router-dom";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
-import { useSession } from "@/lib/auth-client";
+import { isBuyer, useSession } from "@/lib/auth-client";
 import { BrandMark } from "@/components/brand";
 
 export function FullScreenLoader() {
@@ -20,6 +20,7 @@ export function AppShell() {
 
   if (isPending) return <FullScreenLoader />;
   if (!data?.session) return <Navigate to="/login" replace />;
+  if (isBuyer((data.user as { role?: string } | undefined)?.role)) return <Navigate to="/account" replace />;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

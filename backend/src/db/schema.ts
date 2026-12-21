@@ -117,7 +117,7 @@ export const products = pgTable(
     priceCents: integer("price_cents").notNull(),
     compareAtCents: integer("compare_at_cents"),
     costCents: integer("cost_cents"),
-    currency: text("currency").notNull().default("USD"),
+    currency: text("currency").notNull().default("INR"),
     stock: integer("stock").notNull().default(0),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(10),
     weightGrams: integer("weight_grams"),

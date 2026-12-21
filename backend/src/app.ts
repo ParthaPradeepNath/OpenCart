@@ -6,6 +6,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "./auth";
 import { db } from "./db/client";
 import { env } from "./env";
+import { accountRoutes } from "./routes/account";
 import { aiRoutes } from "./routes/ai";
 import { analyticsRoutes } from "./routes/analytics";
 import { contentRoutes } from "./routes/content";
@@ -93,6 +94,12 @@ export async function buildApp() {
       return reply.code(401).send({ error: { message: "Not signed in" } });
     }
     request.sessionUser = session.user as SessionUser;
+
+    const buyerOnly = request.sessionUser.role === "customer";
+    const allowedForBuyers = url.startsWith("/api/account") || url.startsWith("/api/me");
+    if (buyerOnly && !allowedForBuyers) {
+      return reply.code(403).send({ error: { message: "This account can only use the buyer portal" } });
+    }
   });
 
   app.get("/api/me", async (request) => {
@@ -109,6 +116,7 @@ export async function buildApp() {
   app.register(contentRoutes, { prefix: "/api" });
   app.register(settingsRoutes, { prefix: "/api" });
   app.register(aiRoutes, { prefix: "/api" });
+  app.register(accountRoutes, { prefix: "/api" });
 
   return app;
 }

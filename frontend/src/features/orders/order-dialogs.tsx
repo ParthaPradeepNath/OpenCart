@@ -52,7 +52,7 @@ export function ShipDialog({ order, open, onOpenChange }: { order: OrderDetail; 
               id="carrier"
               value={carrier}
               onChange={(event) => setCarrier(event.target.value)}
-              className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-2.5 text-sm focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
+              className="h-10 w-full rounded-[10px] border border-border-strong bg-surface pl-2.5 pr-8 text-sm focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
             >
               {CARRIERS.map((option) => (
                 <option key={option} value={option}>

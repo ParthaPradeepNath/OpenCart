@@ -186,15 +186,10 @@ export function AddWidgetDrawer({ open, onOpenChange }: { open: boolean; onOpenC
               dragging ? "pointer-events-none" : "pointer-events-auto",
             )}
           >
-            <div className="flex items-start justify-between gap-4 px-6 pb-3 pt-5">
-              <div>
-                <h2 id="add-widget-title" className="text-[19px] font-semibold tracking-[-0.02em]">
-                  Add Widget
-                </h2>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-                  Drag a widget onto your dashboard, or focus one and press Enter.
-                </p>
-              </div>
+            <div className="flex items-center justify-between gap-4 border-b border-dashed border-border-strong px-6 py-4">
+              <h2 id="add-widget-title" className="text-[19px] font-semibold tracking-[-0.02em]">
+                Add Widget
+              </h2>
               <button
                 type="button"
                 onClick={close}
@@ -205,7 +200,7 @@ export function AddWidgetDrawer({ open, onOpenChange }: { open: boolean; onOpenC
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 pb-5 pt-2">
+            <div className="flex-1 overflow-y-auto px-5 pb-5 pt-4">
               <div className="space-y-3">
                 {WIDGETS.map((widget) => (
                   <WidgetCard

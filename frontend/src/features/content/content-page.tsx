@@ -36,7 +36,6 @@ export function ContentPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Content</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Pages and blog posts, with draft and publish.</p>
         </div>
         <Button variant="primary" size="sm" className="h-9 gap-1.5" onClick={openNew}>
           <Plus className="size-4" />
@@ -44,8 +43,8 @@ export function ContentPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <Card className="overflow-visible border-0 bg-transparent shadow-none">
+        <div className="flex flex-wrap items-center gap-2 py-3">
           <div className="relative w-full max-w-[240px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search titles" className="h-9 pl-9" aria-label="Search content" />
@@ -69,7 +68,7 @@ export function ContentPage() {
             value={status}
             onChange={(event) => setStatus(event.target.value)}
             aria-label="Filter by status"
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
           >
             <option value="all">Any status</option>
             <option value="published">Published</option>
@@ -109,7 +108,7 @@ export function ContentPage() {
                     setEditing(item);
                     setOpen(true);
                   }}
-                  className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-surface-hover/60"
+                  className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-surface-muted text-muted-foreground">
                     <FileText className="size-4" />

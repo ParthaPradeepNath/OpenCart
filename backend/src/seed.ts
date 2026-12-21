@@ -154,6 +154,21 @@ async function ensureAdminUser() {
   await db.update(user).set({ role: "owner" }).where(sql`${user.email} = ${env.SEED_ADMIN_EMAIL}`);
 }
 
+async function ensureBuyerUser() {
+  const existing = await db.select().from(user).where(sql`${user.email} = ${env.SEED_BUYER_EMAIL}`).limit(1);
+  if (existing.length === 0) {
+    await auth.api.signUpEmail({
+      body: {
+        name: "Asha Menon",
+        email: env.SEED_BUYER_EMAIL,
+        password: env.SEED_BUYER_PASSWORD,
+        role: "buyer",
+      },
+    });
+  }
+  await db.update(user).set({ role: "customer" }).where(sql`${user.email} = ${env.SEED_BUYER_EMAIL}`);
+}
+
 async function seed() {
   console.log("Seeding OpenCart admin data…");
 
@@ -304,6 +319,17 @@ async function seed() {
 
   const orderRows = await db.insert(orders).values(orderValues).returning({ id: orders.id, orderNo: orders.orderNo });
 
+  const ordersPerCustomer = new Map<string, number>();
+  for (const order of orderValues) {
+    if (!order.customerId) continue;
+    ordersPerCustomer.set(order.customerId, (ordersPerCustomer.get(order.customerId) ?? 0) + 1);
+  }
+  const busiestCustomerId = [...ordersPerCustomer.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (busiestCustomerId) {
+    await db.update(customers).set({ name: "Asha Menon", email: env.SEED_BUYER_EMAIL }).where(sql`${customers.id} = ${busiestCustomerId}`);
+  }
+  await ensureBuyerUser();
+
   const allItems: (typeof orderItems.$inferInsert)[] = [];
   for (const group of itemsByOrder) {
     const order = orderRows[group.index];
@@ -393,7 +419,7 @@ async function seed() {
       title: "Shipping policy",
       slug: "shipping-policy",
       excerpt: "Delivery windows, carriers and free shipping thresholds.",
-      body: "Orders placed before 2pm ship the same business day. Domestic delivery takes 2–4 business days; international 5–10.\n\nFree shipping applies to orders over $150 after discounts.",
+      body: "Orders placed before 2pm ship the same business day. Domestic delivery takes 2–4 business days; international 5–10.\n\nFree shipping applies to orders over ₹1,499 after discounts.",
       status: "published",
       publishedAt: new Date(now - 90 * day),
     },
@@ -471,6 +497,7 @@ async function seed() {
     `Seeded ${productRows.length} products, ${customerRows.length} customers, ${orderRows.length} orders across ${DAYS} days.`,
   );
   console.log(`Owner login: ${env.SEED_ADMIN_EMAIL} / ${env.SEED_ADMIN_PASSWORD}`);
+  console.log(`Buyer login: ${env.SEED_BUYER_EMAIL} / ${env.SEED_BUYER_PASSWORD}`);
 }
 
 seed()

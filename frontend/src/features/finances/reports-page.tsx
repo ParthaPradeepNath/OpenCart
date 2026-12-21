@@ -1,12 +1,13 @@
 import { formatCents } from "@opencart/shared";
 import { useMemo, useState } from "react";
-import { Download, TrendingUp } from "@/components/icons";
+import { ChartColumn, Download, Receipt, RotateCcw, TrendingUp } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatDayMonth, formatNumber } from "@/lib/format";
+import { StatCard } from "@/components/ui/stat-card";
+import { formatNumber } from "@/lib/format";
 import { toast } from "notch-toast";
-import { areaChartOption, EChart, tooltipCard, useChartPalette } from "@/components/charts";
+import { RevenueProfitLineChart } from "@/components/evilcharts/blocks/revenue-profit-line-echarts-chart";
+import { CategoryRadialChart } from "@/components/evilcharts/blocks/category-radial-echarts-chart";
 import { useSalesReport } from "./api";
 
 const PRESETS = [
@@ -27,21 +28,20 @@ export function ReportsPage() {
   const [preset, setPreset] = useState("30d");
   const { data, isLoading } = useSalesReport(preset);
 
-  const palette = useChartPalette();
   const profit = useMemo(() => (data?.series ?? []).reduce((sum, point) => sum + point.profit, 0), [data]);
 
   const exportCsv = () => {
     if (!data) return;
-    const rows: (string | number)[][] = [["Day", "Revenue (USD)", "Profit (USD)", "Orders"]];
+    const rows: (string | number)[][] = [["Day", "Revenue (INR)", "Profit (INR)", "Orders"]];
     for (const point of data.series) rows.push([point.day, (point.revenue / 100).toFixed(2), (point.profit / 100).toFixed(2), point.orders]);
     rows.push([]);
-    rows.push(["Product", "SKU", "Units", "Revenue (USD)"]);
+    rows.push(["Product", "SKU", "Units", "Revenue (INR)"]);
     for (const product of data.byProduct) rows.push([product.name, product.sku, product.units, (product.revenue / 100).toFixed(2)]);
     rows.push([]);
-    rows.push(["Category", "Units", "Revenue (USD)"]);
+    rows.push(["Category", "Units", "Revenue (INR)"]);
     for (const category of data.byCategory) rows.push([category.name, category.units, (category.revenue / 100).toFixed(2)]);
     rows.push([]);
-    rows.push(["Channel", "Orders", "Revenue (USD)"]);
+    rows.push(["Channel", "Orders", "Revenue (INR)"]);
     for (const channel of data.byChannel) rows.push([CHANNEL_LABEL[channel.name] ?? channel.name, channel.orders, (channel.revenue / 100).toFixed(2)]);
 
     const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -54,32 +54,11 @@ export function ReportsPage() {
     toast.success("Report exported as CSV");
   };
 
-  const chartData = (data?.series ?? []).map((point) => ({
-    label: formatDayMonth(point.day),
+  const revenueProfit = (data?.series ?? []).map((point) => ({
+    day: point.day,
     revenue: point.revenue / 100,
     profit: point.profit / 100,
   }));
-
-  const reportOption = useMemo(
-    () =>
-      areaChartOption(palette, {
-        categories: chartData.map((point) => point.label),
-        series: [
-          { key: "revenue", label: "Revenue", values: chartData.map((point) => point.revenue), color: palette.primary, fill: true },
-          { key: "profit", label: "Profit", values: chartData.map((point) => point.profit), color: palette.success, fill: true, width: 1.8 },
-        ],
-        yFormatter: (value) => `$${Math.round(value / 1000)}k`,
-        tooltip: (index) => {
-          const point = chartData[index];
-          if (!point) return "";
-          return tooltipCard(palette, point.label, [
-            { label: "Revenue", value: formatCents(Math.round(point.revenue * 100)), color: palette.primary },
-            { label: "Profit", value: formatCents(Math.round(point.profit * 100)), color: palette.success },
-          ]);
-        },
-      }),
-    [palette, chartData],
-  );
 
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6">
@@ -109,15 +88,12 @@ export function ReportsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Revenue", value: data ? formatCents(data.totals.revenue) : undefined },
-          { label: "Gross profit", value: data ? formatCents(profit) : undefined },
-          { label: "Tax collected", value: data ? formatCents(data.totals.tax) : undefined },
-          { label: "Refunds", value: data ? `${formatCents(data.refunds.amount)} · ${data.refunds.count}` : undefined },
+          { label: "Revenue", value: data ? formatCents(data.totals.revenue) : undefined, icon: TrendingUp, tone: "primary" as const },
+          { label: "Gross profit", value: data ? formatCents(profit) : undefined, icon: ChartColumn, tone: "success" as const },
+          { label: "Tax collected", value: data ? formatCents(data.totals.tax) : undefined, icon: Receipt, tone: "violet" as const },
+          { label: "Refunds", value: data ? formatCents(data.refunds.amount) : undefined, hint: data ? `${data.refunds.count} refunds` : undefined, icon: RotateCcw, tone: "warning" as const },
         ].map((tile) => (
-          <Card key={tile.label} className="p-4">
-            <p className="text-[11.5px] font-medium text-muted-foreground">{tile.label}</p>
-            {tile.value === undefined ? <Skeleton className="mt-2 h-6 w-24" /> : <p className="mt-1.5 text-[19px] font-semibold tracking-[-0.02em] tabular">{tile.value}</p>}
-          </Card>
+          <StatCard key={tile.label} label={tile.label} value={tile.value ?? "—"} hint={tile.hint} icon={tile.icon} tone={tile.tone} />
         ))}
       </div>
 
@@ -128,53 +104,58 @@ export function ReportsPage() {
             {data ? `${formatNumber(data.totals.orders)} paid orders` : "—"}
           </span>
         </div>
-        <div className="mt-4">
-          {isLoading ? (
-            <div className="skeleton h-[240px] rounded-xl" />
-          ) : (
-            <EChart option={reportOption} height={240} ariaLabel="Revenue and profit per day" />
-          )}
+        <div className="mt-3 h-[280px]">
+          <RevenueProfitLineChart points={revenueProfit} loading={isLoading} />
         </div>
       </Card>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="text-[14px] font-semibold">Top products</h2>
-          <table className="flush-table mt-3 w-full border-collapse text-left">
-            <tbody>
-              {(data?.byProduct ?? []).map((product) => (
-                <tr key={product.id} className="">
-                  <td className="py-2">
-                    <p className="text-[12.5px] font-medium">{product.name}</p>
-                    <p className="text-[11px] text-subtle-foreground tabular">{product.sku}</p>
-                  </td>
-                  <td className="py-2 text-right text-[12px] text-muted-foreground tabular">{formatNumber(product.units)} units</td>
-                  <td className="py-2 text-right text-[12.5px] font-medium tabular">{formatCents(product.revenue)}</td>
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between px-5 pt-5">
+            <h2 className="text-[14px] font-semibold">Top products</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="flush-table card-table w-full border-collapse text-left">
+              <thead>
+                <tr>
+                  <th className="px-4 pb-2 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground sm:px-5">Product</th>
+                  <th className="hidden px-5 pb-2 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground sm:table-cell">Units</th>
+                  <th className="px-4 pb-2 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground sm:px-5">Revenue</th>
                 </tr>
-              ))}
-              {!isLoading && (data?.byProduct ?? []).length === 0 ? <p className="py-4 text-[12.5px] text-muted-foreground">No sales in this window.</p> : null}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(data?.byProduct ?? []).map((product) => (
+                  <tr key={product.id}>
+                    <td className="px-4 py-2.5 sm:px-5">
+                      <p className="truncate text-[12.5px] font-medium">{product.name}</p>
+                      <p className="mt-0.5 text-[11px] text-subtle-foreground tabular">{product.sku}</p>
+                    </td>
+                    <td className="hidden whitespace-nowrap px-5 py-2.5 align-middle text-[12px] text-muted-foreground tabular sm:table-cell">
+                      {formatNumber(product.units)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 align-middle text-[12.5px] font-medium tabular sm:px-5">{formatCents(product.revenue)}</td>
+                  </tr>
+                ))}
+                {!isLoading && (data?.byProduct ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-6 text-center text-[12.5px] text-muted-foreground sm:px-5">
+                      No sales in this window.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         <div className="flex flex-col gap-4">
-          <Card className="p-5">
-            <h2 className="text-[14px] font-semibold">By category</h2>
-            <div className="mt-3 space-y-2.5">
-              {(data?.byCategory ?? []).map((category) => {
-                const max = Math.max(...(data?.byCategory ?? []).map((row) => row.revenue), 1);
-                return (
-                  <div key={category.name}>
-                    <div className="flex items-center justify-between text-[12.5px]">
-                      <span className="text-muted-foreground">{category.name}</span>
-                      <span className="font-medium tabular">{formatCents(category.revenue)}</span>
-                    </div>
-                    <div className="mt-1 h-1.5 rounded-full bg-surface-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((category.revenue / max) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
+          <Card className="flex flex-1 flex-col p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[14px] font-semibold">By category</h2>
+              <span className="text-[11.5px] text-subtle-foreground">Revenue share</span>
+            </div>
+            <div className="mt-2 h-[340px] flex-1 sm:h-[400px] xl:h-auto xl:min-h-[260px]">
+              <CategoryRadialChart rows={data?.byCategory ?? []} loading={isLoading} />
             </div>
           </Card>
 

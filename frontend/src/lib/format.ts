@@ -35,6 +35,32 @@ export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Parse a YYYY-MM-DD calendar day as a local date at noon, avoiding UTC day shifts. */
+export function parseIsoDay(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? undefined : date;
+  }
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/** Format a local Date as a YYYY-MM-DD calendar day without UTC conversion. */
+export function toIsoDay(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function formatIsoDay(value?: string, opts: Intl.DateTimeFormatOptions = {}): string {
+  const date = parseIsoDay(value);
+  if (!date) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", ...opts });
+}
+
 export function daysAgo(days: number): Date {
   const date = new Date();
   date.setUTCHours(0, 0, 0, 0);

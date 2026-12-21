@@ -1,6 +1,6 @@
 import { formatCents } from "@opencart/shared";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check } from "@/components/icons";
+import { ArrowLeft } from "@/components/icons";
 import { BrandMark } from "@/components/brand";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,9 +80,9 @@ export function InvoicePage() {
           </div>
         </div>
 
-        <table className="mt-8 w-full border-collapse text-left">
+        <table className="flush-table no-hover mt-8 w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               <th className="pb-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Item</th>
               <th className="pb-2 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Qty</th>
               <th className="pb-2 text-right text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground">Unit</th>
@@ -91,7 +91,7 @@ export function InvoicePage() {
           </thead>
           <tbody>
             {data.items.map((item) => (
-              <tr key={item.id} className="border-b border-border">
+              <tr key={item.id}>
                 <td className="py-3">
                   <p className="text-[12.5px] font-medium">{item.name}</p>
                   <p className="text-[11px] text-subtle-foreground tabular">{item.sku}</p>
@@ -125,9 +125,9 @@ export function InvoicePage() {
           </dl>
         </div>
 
-        <div className="mt-8 flex items-center gap-2 rounded-[10px] bg-surface-muted px-3 py-2 text-[11.5px] text-muted-foreground">
-          <Check className="size-3.5 text-success" />
-          {data.status === "paid" ? `Paid ${data.paidAt ? formatDate(data.paidAt) : ""} · card via Stripe` : "Awaiting payment"}
+        <div className="mt-8 flex items-center justify-between text-[11.5px] text-muted-foreground">
+          <span className="tabular">{data.paidAt ? formatDate(data.paidAt) : ""}</span>
+          <span className="font-medium text-foreground">{data.status === "paid" ? "Paid" : "Awaiting payment"}</span>
         </div>
       </Card>
     </div>

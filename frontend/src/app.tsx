@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/app-shell";
 import { RoleGate } from "@/components/role-gate";
 import { SectionPage } from "@/components/layout/section-page";
+import { BuyerPage } from "@/features/account/buyer-page";
 import { AnalyticsPage } from "@/features/analytics/analytics-page";
 import { AssistantPage } from "@/features/assistant/assistant-page";
 import { LoginPage } from "@/features/auth/login-page";
@@ -24,6 +25,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/account" element={<BuyerPage />} />
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
         <Route path="orders" element={<OrdersPage />} />

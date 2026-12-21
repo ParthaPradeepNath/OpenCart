@@ -114,7 +114,7 @@ export function CustomerDetailPage() {
               onChange={(event) => {
                 void update.mutateAsync({ segment: event.target.value }).then(() => toast.success("Segment updated"));
               }}
-              className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+              className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
             >
               {CUSTOMER_SEGMENTS.map((segment) => (
                 <option key={segment} value={segment}>
@@ -145,13 +145,13 @@ export function CustomerDetailPage() {
                 <EmptyState icon={<Inbox className="size-5" />} title="No orders yet" description="Orders from this customer will show up here." />
               </div>
             ) : (
-              <table className="w-full border-collapse text-left">
+              <table className="flush-table flat w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-y border-border bg-surface-muted/40">
+                  <tr>
                     {["Order", "Date", "Status", "Payment", "Total"].map((label) => (
                       <th
                         key={label}
-                        className={`px-4 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground ${label === "Total" ? "text-right" : ""}`}
+                        className="px-4 py-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground"
                       >
                         {label}
                       </th>
@@ -160,7 +160,7 @@ export function CustomerDetailPage() {
                 </thead>
                 <tbody>
                   {customer.orders.slice(0, 12).map((order) => (
-                    <tr key={order.id} className="border-b border-border last:border-0 hover:bg-surface-hover/60">
+                    <tr key={order.id} className="">
                       <td className="px-4 py-2.5">
                         <Link to={`/orders/${order.id}`} className="text-[12.5px] font-semibold text-primary hover:underline">
                           {order.orderNo}
@@ -169,7 +169,7 @@ export function CustomerDetailPage() {
                       <td className="px-4 py-2.5 text-[12.5px] text-muted-foreground tabular">{formatDate(order.createdAt, { year: undefined })}</td>
                       <td className="px-4 py-2.5"><StatusBadge status={order.status} /></td>
                       <td className="px-4 py-2.5"><StatusBadge status={order.paymentStatus} /></td>
-                      <td className="px-4 py-2.5 text-right text-[12.5px] font-medium tabular">{formatCents(order.totalCents)}</td>
+                      <td className="px-4 py-2.5 text-[12.5px] font-medium tabular">{formatCents(order.totalCents)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -241,7 +241,7 @@ export function CustomerDetailPage() {
                   }}
                   placeholder="Add a tag"
                   aria-label="Add a tag"
-                  className="h-8 min-w-0 flex-1 rounded-[8px] border border-border-strong bg-surface px-2.5 text-[12px] focus:border-primary/60 focus:outline-none"
+                  className="h-8 min-w-0 flex-1 rounded-[8px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12px] focus:border-primary/60 focus:outline-none"
                 />
                 <Button size="sm" variant="secondary" className="h-8" onClick={() => void addTag()}>
                   Add

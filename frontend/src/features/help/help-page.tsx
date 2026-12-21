@@ -47,7 +47,6 @@ export function HelpPage() {
     <div className="flex flex-col gap-5 p-4 md:p-6">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Help & Support</h1>
-        <p className="mt-0.5 text-[12.5px] text-muted-foreground">Guides, contact and what the platform is doing right now.</p>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

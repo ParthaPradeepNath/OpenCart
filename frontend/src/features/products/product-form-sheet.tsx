@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
-import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import { toast } from "notch-toast";
 import { useCategories, useCreateProduct, useProduct, useUpdateProduct } from "./api";
@@ -166,9 +166,6 @@ export function ProductFormSheet({
       <SheetContent width="max-w-[560px]">
         <SheetHeader>
           <SheetTitle>{isEdit ? "Edit product" : "New product"}</SheetTitle>
-          <SheetDescription>
-            {isEdit ? "Changes go live on the storefront when the product is active." : "Draft products stay hidden from shoppers until you publish."}
-          </SheetDescription>
         </SheetHeader>
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
@@ -247,7 +244,7 @@ export function ProductFormSheet({
                       <Label htmlFor="categoryId">Category</Label>
                       <select
                         id="categoryId"
-                        className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-2.5 text-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
+                        className="h-10 w-full rounded-[10px] border border-border-strong bg-surface pl-2.5 pr-8 text-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
                         {...register("categoryId")}
                       >
                         <option value="">No category</option>
@@ -262,7 +259,7 @@ export function ProductFormSheet({
                       <Label htmlFor="status">Status</Label>
                       <select
                         id="status"
-                        className="h-10 w-full rounded-[10px] border border-border-strong bg-surface px-2.5 text-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
+                        className="h-10 w-full rounded-[10px] border border-border-strong bg-surface pl-2.5 pr-8 text-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/12"
                         {...register("status")}
                       >
                         <option value="draft">Draft</option>
@@ -274,7 +271,6 @@ export function ProductFormSheet({
                   <div className="space-y-1.5">
                     <Label htmlFor="tags">Tags</Label>
                     <Input id="tags" placeholder="audio, wireless, sale" {...register("tags")} />
-                    <p className="text-[11px] text-subtle-foreground">Comma separated. Used for filters and collections.</p>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="imageUrl">Image URL</Label>
@@ -282,7 +278,7 @@ export function ProductFormSheet({
                   </div>
                 </Section>
 
-                <Section title="SEO" hint="Shown in search results and social previews.">
+                <Section title="SEO">
                   <div className="space-y-1.5">
                     <Label htmlFor="seoTitle">Title</Label>
                     <Input id="seoTitle" maxLength={120} {...register("seoTitle")} />
@@ -298,16 +294,13 @@ export function ProductFormSheet({
             )}
           </SheetBody>
 
-          <SheetFooter className={cn("flex items-center justify-between gap-2")}>
-            <span className="text-[11px] text-subtle-foreground">Saved to your catalog immediately.</span>
-            <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={pending}>
-                {pending ? "Saving…" : isEdit ? "Save changes" : "Create product"}
-              </Button>
-            </div>
+          <SheetFooter className="flex items-center justify-end gap-2">
+            <Button variant="danger" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={pending}>
+              {pending ? "Saving…" : isEdit ? "Save changes" : "Create product"}
+            </Button>
           </SheetFooter>
         </form>
       </SheetContent>

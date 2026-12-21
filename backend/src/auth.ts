@@ -3,6 +3,10 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db/client";
 import { env } from "./env";
 
+export const BUYER_ROLE = "customer";
+
+const SIGNUP_ROLES: Record<string, string> = { seller: "owner", buyer: BUYER_ROLE };
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
   secret: env.BETTER_AUTH_SECRET,
@@ -24,8 +28,18 @@ export const auth = betterAuth({
       role: {
         type: "string",
         required: false,
-        defaultValue: "support",
-        input: false,
+        defaultValue: BUYER_ROLE,
+        input: true,
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (newUser) => {
+          const requested = typeof newUser.role === "string" ? newUser.role.toLowerCase() : "";
+          return { data: { ...newUser, role: SIGNUP_ROLES[requested] ?? BUYER_ROLE } };
+        },
       },
     },
   },

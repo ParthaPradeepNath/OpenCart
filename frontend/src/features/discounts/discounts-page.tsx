@@ -1,13 +1,14 @@
 import type { Discount, DiscountStatus, DiscountType } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useEffect, useState } from "react";
-import { BadgePercent, Plus, Search } from "@/components/icons";
+import { BadgePercent, Calendar, CircleCheck, CircleDashed, CircleDot, CircleX, ChevronLeft, ChevronRight, Plus, Search, Tag, Users } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -23,6 +24,13 @@ const STATUS_TONE: Record<DiscountStatus, "success" | "info" | "warning" | "neut
   expired: "neutral",
   disabled: "neutral",
 };
+
+const STATUS_ICON = {
+  active: CircleCheck,
+  scheduled: CircleDot,
+  expired: CircleX,
+  disabled: CircleDashed,
+} as const;
 
 const TYPE_LABEL: Record<DiscountType, string> = {
   percent: "Percent",
@@ -81,7 +89,6 @@ export function DiscountsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Discounts</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Codes, rules and usage across the store.</p>
         </div>
         <Button variant="primary" size="sm" className="h-9 gap-1.5" onClick={openCreate}>
           <Plus className="size-4" />
@@ -91,20 +98,23 @@ export function DiscountsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Active codes", value: summary?.active },
-          { label: "Scheduled", value: summary?.scheduled },
-          { label: "Redemptions", value: summary?.redemptions },
-          { label: "Total codes", value: summary?.total },
+          { label: "Active codes", value: summary?.active, icon: CircleCheck, tone: "success" as const },
+          { label: "Scheduled", value: summary?.scheduled, icon: Calendar, tone: "violet" as const },
+          { label: "Redemptions", value: summary?.redemptions, icon: Users, tone: "primary" as const },
+          { label: "Total codes", value: summary?.total, icon: Tag, tone: "warning" as const },
         ].map((tile) => (
-          <Card key={tile.label} className="p-4">
-            <p className="text-[11.5px] font-medium text-muted-foreground">{tile.label}</p>
-            <p className="mt-1.5 text-[19px] font-semibold tracking-[-0.02em] tabular">{tile.value === undefined ? "—" : formatNumber(tile.value)}</p>
-          </Card>
+          <StatCard
+            key={tile.label}
+            label={tile.label}
+            value={tile.value === undefined ? "—" : formatNumber(tile.value)}
+            icon={tile.icon}
+            tone={tile.tone}
+          />
         ))}
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <Card className="overflow-visible border-0 bg-transparent shadow-none">
+        <div className="flex flex-wrap items-center gap-2 py-3">
           <div className="relative w-full max-w-[240px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search code" className="h-9 pl-9" aria-label="Search discount codes" />
@@ -136,16 +146,13 @@ export function DiscountsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[880px] border-collapse text-left">
+          <table className="flush-table w-full min-w-[880px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/40">
+              <tr>
                 {["Code", "Type", "Value", "Minimum", "Used", "Window", "Status", ""].map((label, index) => (
                   <th
                     key={`${label}-${index}`}
-                    className={cn(
-                      "px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
-                      (label === "Value" || label === "Used") && "text-right",
-                    )}
+                    className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground"
                   >
                     {label}
                   </th>
@@ -155,7 +162,7 @@ export function DiscountsPage() {
             <tbody>
               {isLoading && !data ? (
                 Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={index} className="border-b border-border last:border-0">
+                  <tr key={index} className="">
                     {Array.from({ length: 8 }).map((__, cell) => (
                       <td key={cell} className="px-4 py-3">
                         <Skeleton className={cn("h-3", cell === 0 ? "w-24" : "w-16")} />
@@ -180,16 +187,14 @@ export function DiscountsPage() {
                 </tr>
               ) : (
                 (data?.items ?? []).map((discount) => (
-                  <tr
-                    key={discount.id}
-                    onClick={() => openEdit(discount)}
+                  <tr key={discount.id} onClick={() => openEdit(discount)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter") openEdit(discount);
                     }}
                     tabIndex={0}
                     role="link"
                     aria-label={`Edit code ${discount.code}`}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
+                    className="cursor-pointer transition-colors focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3">
                       <span className="inline-flex rounded-[7px] border border-dashed border-primary/35 bg-primary-soft/60 px-2 py-0.5 text-[12px] font-semibold tracking-wide text-primary">
@@ -197,11 +202,11 @@ export function DiscountsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground">{TYPE_LABEL[discount.type]}</td>
-                    <td className="px-4 py-3 text-right text-[12.5px] font-medium tabular">{valueLabel(discount)}</td>
+                    <td className="px-4 py-3 text-[12.5px] font-medium tabular">{valueLabel(discount)}</td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">
                       {discount.minSpendCents === 0 ? "—" : formatCents(discount.minSpendCents)}
                     </td>
-                    <td className="px-4 py-3 text-right text-[12.5px] text-muted-foreground tabular">
+                    <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">
                       {formatNumber(discount.usedCount)}
                       {discount.usageLimit ? ` / ${formatNumber(discount.usageLimit)}` : ""}
                     </td>
@@ -209,7 +214,7 @@ export function DiscountsPage() {
                       {formatDate(discount.startsAt, { year: undefined })} – {discount.endsAt ? formatDate(discount.endsAt, { year: undefined }) : "open"}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge tone={STATUS_TONE[discount.status]} className="capitalize">
+                      <Badge tone={STATUS_TONE[discount.status]} icon={STATUS_ICON[discount.status]} className="capitalize">
                         {discount.status}
                       </Badge>
                     </td>
@@ -227,17 +232,17 @@ export function DiscountsPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <div className="flex items-center justify-between py-3">
           <p className="text-[11.5px] text-muted-foreground">
             Page <span className="font-medium text-foreground tabular">{page}</span> of{" "}
             <span className="font-medium text-foreground tabular">{data?.pageCount ?? 1}</span>
           </p>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" className="h-8" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-              Previous
+            <Button variant="secondary" size="iconSm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              <ChevronLeft />
             </Button>
-            <Button variant="secondary" size="sm" className="h-8" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
-              Next
+            <Button variant="secondary" size="iconSm" aria-label="Next page" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
+              <ChevronRight />
             </Button>
           </div>
         </div>

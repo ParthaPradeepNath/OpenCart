@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = {
     name: "OpenCart Store",
     email: "hello@opencart.dev",
     phone: "",
-    currency: "USD",
+    currency: "INR",
     region: "United States",
     timezone: "Asia/Calcutta",
     domain: "opencart.dev",

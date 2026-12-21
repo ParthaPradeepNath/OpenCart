@@ -2,7 +2,7 @@ import type { CustomerSegment } from "@opencart/shared";
 import { CUSTOMER_SEGMENT_LABEL, formatCents } from "@opencart/shared";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Search, Users } from "@/components/icons";
+import { ChevronLeft, ChevronRight, Download, Search, Users } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ export function CustomersPage() {
       toast.error("Nothing to export on this page");
       return;
     }
-    const rows: (string | number)[][] = [["Name", "Email", "Segment", "Orders", "Spent (USD)", "Last order", "Tags", "Marketing consent"]];
+    const rows: (string | number)[][] = [["Name", "Email", "Segment", "Orders", "Spent (INR)", "Last order", "Tags", "Marketing consent"]];
     for (const customer of data.items) {
       rows.push([
         customer.name,
@@ -82,7 +82,6 @@ export function CustomersPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Customers</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Segments, spend and history for everyone who buys.</p>
         </div>
         <Button variant="secondary" size="sm" className="h-9 gap-1.5 bg-surface" onClick={exportCsv}>
           <Download className="size-4" />
@@ -90,8 +89,8 @@ export function CustomersPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <Card className="overflow-visible border-0 bg-transparent shadow-none">
+        <div className="flex flex-wrap items-center gap-2 py-3">
           <div className="relative w-full max-w-[260px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input
@@ -123,16 +122,13 @@ export function CustomersPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left">
+          <table className="flush-table w-full min-w-[860px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/40">
+              <tr>
                 {["Customer", "Segment", "Orders", "Spent", "Last order", "Tags"].map((label) => (
                   <th
                     key={label}
-                    className={cn(
-                      "px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
-                      (label === "Orders" || label === "Spent") && "text-right",
-                    )}
+                    className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground"
                   >
                     {label}
                   </th>
@@ -151,7 +147,7 @@ export function CustomersPage() {
                 </tr>
               ) : isLoading && !data ? (
                 Array.from({ length: 8 }).map((_, index) => (
-                  <tr key={index} className="border-b border-border last:border-0">
+                  <tr key={index} className="">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Skeleton className="size-8 rounded-full" />
@@ -162,8 +158,8 @@ export function CustomersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-8" /></td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-16" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-8" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-16" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-5 w-12 rounded-md" /></td>
                   </tr>
@@ -180,16 +176,14 @@ export function CustomersPage() {
                 </tr>
               ) : (
                 (data?.items ?? []).map((customer) => (
-                  <tr
-                    key={customer.id}
-                    onClick={() => navigate(`/customers/${customer.id}`)}
+                  <tr key={customer.id} onClick={() => navigate(`/customers/${customer.id}`)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter") navigate(`/customers/${customer.id}`);
                     }}
                     tabIndex={0}
                     role="link"
                     aria-label={`Open ${customer.name}`}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
+                    className="cursor-pointer transition-colors focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -206,8 +200,8 @@ export function CustomersPage() {
                     <td className="px-4 py-3">
                       <span className="text-[12.5px] capitalize text-muted-foreground">{CUSTOMER_SEGMENT_LABEL[customer.segment]}</span>
                     </td>
-                    <td className="px-4 py-3 text-right text-[12.5px] text-muted-foreground tabular">{customer.orderCount}</td>
-                    <td className="px-4 py-3 text-right text-[12.5px] font-medium tabular">{formatCents(customer.spentCents)}</td>
+                    <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">{customer.orderCount}</td>
+                    <td className="px-4 py-3 text-[12.5px] font-medium tabular">{formatCents(customer.spentCents)}</td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">
                       {customer.lastOrderAt ? formatDate(customer.lastOrderAt, { year: undefined }) : "—"}
                     </td>
@@ -228,20 +222,20 @@ export function CustomersPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <div className="flex items-center justify-between py-3">
           <p className="text-[11.5px] text-muted-foreground">
             Showing <span className="font-medium text-foreground tabular">{first}–{last}</span> of{" "}
             <span className="font-medium text-foreground tabular">{total}</span>
           </p>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" className="h-8" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-              Previous
+            <Button variant="secondary" size="iconSm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              <ChevronLeft />
             </Button>
             <span className="px-1 text-[11.5px] text-muted-foreground tabular">
               {page} / {data?.pageCount ?? 1}
             </span>
-            <Button variant="secondary" size="sm" className="h-8" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
-              Next
+            <Button variant="secondary" size="iconSm" aria-label="Next page" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
+              <ChevronRight />
             </Button>
           </div>
         </div>

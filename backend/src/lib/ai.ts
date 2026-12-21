@@ -148,7 +148,7 @@ export async function writeCopy(input: { name: string; category: string | null; 
 Category: ${input.category ?? "uncategorised"}
 Current description: ${input.description || "(empty)"}
 Tags: ${input.tags.join(", ") || "(none)"}
-Price: ${(input.priceCents / 100).toFixed(2)} USD
+Price: ${(input.priceCents / 100).toFixed(2)} INR
 Tone: ${input.tone}
 Target keywords: ${input.keywords.join(", ") || "(none)"}`,
     maxOutputTokens: 700,

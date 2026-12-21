@@ -1,16 +1,17 @@
 import type { OrderStatus } from "@opencart/shared";
 import { formatCents, ORDER_STATUS_LABEL, ORDER_STATUSES } from "@opencart/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Inbox, Search } from "@/components/icons";
+import { ChevronLeft, ChevronRight, Download, Inbox, Search } from "@/components/icons";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { toast } from "notch-toast";
 import { useOrders } from "./api";
 
@@ -64,18 +65,12 @@ export function OrdersPage() {
 
   const hasFilters = Boolean(debounced || status || paymentStatus || channel || from || to);
 
-  const totals = useMemo(() => {
-    const items = data?.items ?? [];
-    const revenue = items.reduce((sum, order) => sum + order.totalCents, 0);
-    return { revenue, count: items.length };
-  }, [data]);
-
   const exportCsv = () => {
     if (!data?.items.length) {
       toast.error("Nothing to export on this page");
       return;
     }
-    const rows: (string | number)[][] = [["Order", "Date", "Customer", "Email", "Items", "Total (USD)", "Payment", "Fulfilment", "Channel"]];
+    const rows: (string | number)[][] = [["Order", "Date", "Customer", "Email", "Items", "Total (INR)", "Payment", "Fulfilment", "Channel"]];
     for (const order of data.items) {
       rows.push([
         order.orderNo,
@@ -108,7 +103,6 @@ export function OrdersPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Orders</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Every order, its payment state and where it is in fulfilment.</p>
         </div>
         <Button variant="secondary" size="sm" className="h-9 gap-1.5 bg-surface" onClick={exportCsv}>
           <Download className="size-4" />
@@ -116,8 +110,8 @@ export function OrdersPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <Card className="overflow-visible border-0 bg-transparent shadow-none">
+        <div className="flex flex-wrap items-center gap-2 py-3">
           <div className="relative w-full max-w-[260px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input
@@ -133,7 +127,7 @@ export function OrdersPage() {
             value={status}
             onChange={(event) => setStatus(event.target.value as typeof status)}
             aria-label="Filter by fulfilment status"
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
           >
             <option value="">Any status</option>
             {ORDER_STATUSES.map((value) => (
@@ -147,7 +141,7 @@ export function OrdersPage() {
             value={paymentStatus}
             onChange={(event) => setPaymentStatus(event.target.value)}
             aria-label="Filter by payment status"
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
           >
             <option value="">Any payment</option>
             {PAYMENTS.map((option) => (
@@ -161,7 +155,7 @@ export function OrdersPage() {
             value={channel}
             onChange={(event) => setChannel(event.target.value)}
             aria-label="Filter by channel"
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] focus:border-primary/60 focus:outline-none"
           >
             <option value="">All channels</option>
             {CHANNELS.map((option) => (
@@ -172,9 +166,23 @@ export function OrdersPage() {
           </select>
 
           <div className="flex items-center gap-1.5">
-            <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-9 w-[142px]" aria-label="From date" />
+            <DatePicker
+              value={from}
+              onChange={setFrom}
+              placeholder="From"
+              className="h-9 w-[142px] px-2.5 text-[12.5px]"
+              aria-label="From date"
+              clearable
+            />
             <span className="text-[11.5px] text-subtle-foreground">to</span>
-            <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-9 w-[142px]" aria-label="To date" />
+            <DatePicker
+              value={to}
+              onChange={setTo}
+              placeholder="To"
+              className="h-9 w-[142px] px-2.5 text-[12.5px]"
+              aria-label="To date"
+              clearable
+            />
           </div>
 
           {hasFilters ? (
@@ -194,24 +202,16 @@ export function OrdersPage() {
               Clear
             </Button>
           ) : null}
-
-          <span className="ml-auto text-[11.5px] text-subtle-foreground">
-            <span className="font-medium text-foreground tabular">{formatNumber(total)}</span> orders ·{" "}
-            <span className="font-medium text-foreground tabular">{formatCents(totals.revenue)}</span> on this page
-          </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left">
+          <table className="flush-table w-full min-w-[900px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/40">
+              <tr>
                 {["Order", "Date", "Customer", "Items", "Total", "Payment", "Fulfilment", "Channel"].map((label) => (
                   <th
                     key={label}
-                    className={cn(
-                      "px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
-                      (label === "Items" || label === "Total") && "text-right",
-                    )}
+                    className="px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground"
                   >
                     {label}
                   </th>
@@ -230,7 +230,7 @@ export function OrdersPage() {
                 </tr>
               ) : isLoading && !data ? (
                 Array.from({ length: 8 }).map((_, index) => (
-                  <tr key={index} className="border-b border-border last:border-0">
+                  <tr key={index} className="">
                     <td className="px-4 py-3"><Skeleton className="h-3 w-16" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
                     <td className="px-4 py-3">
@@ -239,8 +239,8 @@ export function OrdersPage() {
                         <Skeleton className="h-2.5 w-40" />
                       </div>
                     </td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-8" /></td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-16" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-8" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-16" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-5 w-16 rounded-md" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-5 w-20 rounded-md" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
@@ -258,16 +258,14 @@ export function OrdersPage() {
                 </tr>
               ) : (
                 (data?.items ?? []).map((order) => (
-                  <tr
-                    key={order.id}
-                    onClick={() => navigate(`/orders/${order.id}`)}
+                  <tr key={order.id} onClick={() => navigate(`/orders/${order.id}`)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter") navigate(`/orders/${order.id}`);
                     }}
                     tabIndex={0}
                     role="link"
                     aria-label={`Open order ${order.orderNo}`}
-                    className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
+                    className="cursor-pointer transition-colors focus-visible:bg-surface-hover"
                   >
                     <td className="px-4 py-3 text-[12.5px] font-semibold text-primary tabular">{order.orderNo}</td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">{formatDate(order.createdAt, { year: undefined })}</td>
@@ -275,8 +273,8 @@ export function OrdersPage() {
                       <p className="text-[12.5px] font-medium">{order.customerName}</p>
                       <p className="text-[11px] text-subtle-foreground">{order.customerEmail}</p>
                     </td>
-                    <td className="px-4 py-3 text-right text-[12.5px] text-muted-foreground tabular">{order.itemCount}</td>
-                    <td className="px-4 py-3 text-right text-[12.5px] font-medium tabular">{formatCents(order.totalCents)}</td>
+                    <td className="px-4 py-3 text-[12.5px] text-muted-foreground tabular">{order.itemCount}</td>
+                    <td className="px-4 py-3 text-[12.5px] font-medium tabular">{formatCents(order.totalCents)}</td>
                     <td className="px-4 py-3"><StatusBadge status={order.paymentStatus} /></td>
                     <td className="px-4 py-3"><StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status as OrderStatus]} /></td>
                     <td className="px-4 py-3 text-[12.5px] text-muted-foreground">{channelLabel(order.channel)}</td>
@@ -287,20 +285,20 @@ export function OrdersPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <div className="flex items-center justify-between py-3">
           <p className="text-[11.5px] text-muted-foreground">
             Showing <span className="font-medium text-foreground tabular">{first}–{last}</span> of{" "}
             <span className="font-medium text-foreground tabular">{total}</span>
           </p>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" className="h-8" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-              Previous
+            <Button variant="secondary" size="iconSm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              <ChevronLeft />
             </Button>
             <span className="px-1 text-[11.5px] text-muted-foreground tabular">
               {page} / {data?.pageCount ?? 1}
             </span>
-            <Button variant="secondary" size="sm" className="h-8" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
-              Next
+            <Button variant="secondary" size="iconSm" aria-label="Next page" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
+              <ChevronRight />
             </Button>
           </div>
         </div>

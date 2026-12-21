@@ -1,7 +1,7 @@
 import type { ProductStatus } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Plus, Search, ShoppingBag } from "@/components/icons";
+import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, ShoppingBag } from "@/components/icons";
 import { ProductThumb } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -79,7 +79,6 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Products</h1>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Catalog, pricing, stock and publication status.</p>
         </div>
         <Button variant="primary" size="sm" className="h-9 gap-1.5" onClick={openCreate}>
           <Plus className="size-4" />
@@ -87,8 +86,8 @@ export function ProductsPage() {
         </Button>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <Card className="overflow-visible border-0 bg-transparent shadow-none">
+        <div className="flex flex-wrap items-center gap-2 py-3">
           <div className="relative w-full max-w-[280px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
             <Input
@@ -120,7 +119,7 @@ export function ProductsPage() {
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
             aria-label="Filter by category"
-            className="h-9 rounded-[9px] border border-border-strong bg-surface px-2.5 text-[12.5px] text-foreground focus:border-primary/60 focus:outline-none"
+            className="h-9 rounded-[9px] border border-border-strong bg-surface pl-2.5 pr-8 text-[12.5px] text-foreground focus:border-primary/60 focus:outline-none"
           >
             <option value="">All categories</option>
             {(categories ?? []).map((category) => (
@@ -136,15 +135,14 @@ export function ProductsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-left">
+          <table className="flush-table w-full min-w-[820px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-border bg-surface-muted/40">
+              <tr>
                 {["Product", "Category", "Price", "Stock", "Sold", "Status", ""].map((label, index) => (
                   <th
                     key={`${label}-${index}`}
                     className={cn(
                       "px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-subtle-foreground",
-                      (label === "Price" || label === "Sold") && "text-right",
                       label === "" && "w-10",
                     )}
                   >
@@ -165,7 +163,7 @@ export function ProductsPage() {
                 </tr>
               ) : isLoading && !data ? (
                 Array.from({ length: 6 }).map((_, index) => (
-                  <tr key={index} className="border-b border-border last:border-0">
+                  <tr key={index} className="">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Skeleton className="size-9 rounded-[10px]" />
@@ -176,9 +174,9 @@ export function ProductsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-16" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-16" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-3 w-16" /></td>
-                    <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-14" /></td>
+                    <td className="px-4 py-3"><Skeleton className=" h-3 w-14" /></td>
                     <td className="px-4 py-3"><Skeleton className="h-5 w-16 rounded-md" /></td>
                     <td />
                   </tr>
@@ -206,16 +204,14 @@ export function ProductsPage() {
                 (data?.items ?? []).map((product) => {
                   const outOfStock = product.stock === 0;
                   return (
-                    <tr
-                      key={product.id}
-                      onClick={() => openEdit(product.id)}
+                    <tr key={product.id} onClick={() => openEdit(product.id)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter") openEdit(product.id);
                       }}
                       tabIndex={0}
                       role="link"
                       aria-label={`Edit ${product.name}`}
-                      className="group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60 focus-visible:bg-surface-hover"
+                      className="group cursor-pointer transition-colors focus-visible:bg-surface-hover"
                     >
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
@@ -227,13 +223,13 @@ export function ProductsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[12.5px] text-muted-foreground">{product.categoryName ?? "—"}</td>
-                      <td className="px-4 py-2.5 text-right text-[12.5px] font-medium tabular">{formatCents(product.priceCents)}</td>
+                      <td className="px-4 py-2.5 text-[12.5px] font-medium tabular">{formatCents(product.priceCents)}</td>
                       <td className="px-4 py-2.5">
                         <span className={cn("text-[12.5px] tabular", outOfStock ? "font-medium text-danger" : "text-muted-foreground")}>
                           {outOfStock ? "Out of stock" : formatNumber(product.stock)}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right text-[12.5px] text-muted-foreground tabular">{formatNumber(product.unitsSold)}</td>
+                      <td className="px-4 py-2.5 text-[12.5px] text-muted-foreground tabular">{formatNumber(product.unitsSold)}</td>
                       <td className="px-4 py-2.5">
                         <StatusBadge status={product.status} />
                       </td>
@@ -263,20 +259,20 @@ export function ProductsPage() {
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <div className="flex items-center justify-between py-3">
           <p className="text-[11.5px] text-muted-foreground">
             Showing <span className="font-medium text-foreground tabular">{from}–{to}</span> of{" "}
             <span className="font-medium text-foreground tabular">{total}</span>
           </p>
           <div className="flex items-center gap-1.5">
-            <Button variant="secondary" size="sm" className="h-8" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-              Previous
+            <Button variant="secondary" size="iconSm" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              <ChevronLeft />
             </Button>
             <span className="px-1 text-[11.5px] text-muted-foreground tabular">
               {page} / {data?.pageCount ?? 1}
             </span>
-            <Button variant="secondary" size="sm" className="h-8" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
-              Next
+            <Button variant="secondary" size="iconSm" aria-label="Next page" disabled={page >= (data?.pageCount ?? 1)} onClick={() => setPage((value) => value + 1)}>
+              <ChevronRight />
             </Button>
           </div>
         </div>
