@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
 import { CartProvider } from "./lib/cart";
+import { watchScrollbars } from "./lib/scrollbars";
 import "./index.css";
+
+watchScrollbars();
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -16,11 +16,17 @@
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",
     "test": "bun run --filter '*' test",
+    "lint": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
     "db:generate": "bun run --filter @opencart/api db:generate",
     "db:migrate": "bun run --filter @opencart/api db:migrate",
     "seed": "bun run --filter @opencart/api seed"
   },
   "devDependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^5.9.3"
   }
 }

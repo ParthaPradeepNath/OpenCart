@@ -4,8 +4,9 @@ import { formatCents } from "@opencart/shared";
 import { ArrowRight, Bag, Minus, Plus, Truck, X } from "@/components/icons";
 import { ProductArt } from "@/components/product-art";
 import { useCart } from "@/lib/cart";
+import { FREE_SHIPPING_FROM_CENTS } from "@/lib/shopping";
 
-const FREE_SHIPPING_CENTS = 149_900;
+const FREE_SHIPPING_CENTS = FREE_SHIPPING_FROM_CENTS;
 
 export function CartDrawer() {
   const { lines, isOpen, closeBag, subtotalCents, setQty, remove, count } = useCart();
@@ -110,6 +111,13 @@ export function CartDrawer() {
                     <span className="text-[15px] font-semibold text-ink tabular">{formatCents(subtotalCents)}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-subtle">Shipping and discounts are calculated at checkout.</p>
+                  <Link
+                    to="/cart"
+                    onClick={closeBag}
+                    className="mt-3 flex h-10 items-center justify-center rounded-full border border-line-strong text-[12.5px] font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    View full bag
+                  </Link>
                   <Link
                     to="/checkout"
                     onClick={closeBag}

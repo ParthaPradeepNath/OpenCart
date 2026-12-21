@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { signOut, useSession, type AdminUser } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
-import { applyTheme, useUiStore } from "@/lib/ui-store";
+import { commitTheme, useUiStore } from "@/lib/ui-store";
 import { CommandPalette } from "./command-palette";
 
 const NOTIFICATIONS = [
@@ -35,10 +35,10 @@ export function Topbar() {
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
     const next = isDark ? "light" : "dark";
     setTheme(next);
-    applyTheme(next);
+    commitTheme(next, { x: event.clientX, y: event.clientY });
   };
 
   const logout = async () => {
@@ -66,7 +66,7 @@ export function Topbar() {
       </button>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+        <Button variant="ghost" size="icon" onClick={(event) => toggleTheme(event)} aria-label="Toggle theme">
           {isDark ? <Sun /> : <Moon />}
         </Button>
 

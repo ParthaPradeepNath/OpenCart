@@ -41,7 +41,7 @@ function read(): CartLine[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(() => read());
   const [isOpen, setIsOpen] = useState(false);
-  const previousCount = useRef(0);
+  const previousCount = useRef<number | null>(null);
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
@@ -51,7 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const subtotalCents = lines.reduce((sum, line) => sum + line.priceCents * line.qty, 0);
 
   useEffect(() => {
-    if (count > previousCount.current) setIsOpen(true);
+    if (previousCount.current !== null && count > previousCount.current) setIsOpen(true);
     previousCount.current = count;
   }, [count]);
 

@@ -72,3 +72,38 @@ export function applyTheme(theme: ThemeMode) {
   document.documentElement.classList.toggle("dark", isDark);
   document.documentElement.style.colorScheme = isDark ? "dark" : "light";
 }
+
+type TransitionDocument = Document & { startViewTransition?: (callback: () => void) => ViewTransition };
+
+let activeTransition: ViewTransition | null = null;
+
+export function commitTheme(theme: ThemeMode, origin?: { x: number; y: number }) {
+  const doc = document as TransitionDocument;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!doc.startViewTransition || reduceMotion) {
+    applyTheme(theme);
+    return;
+  }
+
+  activeTransition?.skipTransition();
+  const transition = doc.startViewTransition(() => applyTheme(theme));
+  activeTransition = transition;
+
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? 0;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+  void transition.ready
+    .then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+      );
+    })
+    .catch(() => {});
+
+  void transition.finished.finally(() => {
+    if (activeTransition === transition) activeTransition = null;
+  });
+}

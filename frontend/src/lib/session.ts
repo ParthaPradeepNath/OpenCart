@@ -32,8 +32,13 @@ export async function signIn(email: string, password: string): Promise<SessionUs
 }
 
 export async function signOut() {
-  await fetch("/api/auth/sign-out", { method: "POST", credentials: "include", headers: { "content-type": "application/json" } });
-  window.location.assign("/");
+  await fetch("/api/auth/sign-out", {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  }).catch(() => undefined);
+  window.location.assign("/login");
 }
 
 export async function currentUser(): Promise<SessionUser | null> {

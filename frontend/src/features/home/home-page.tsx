@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { StoreCatalog } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
@@ -168,7 +169,7 @@ function Categories({ catalog }: { catalog?: StoreCatalog }) {
           return (
             <div key={category.id} className="animate-rise" style={{ animationDelay: `${index * 55}ms` }}>
               <Link
-                to={`/shop?category=${category.slug}`}
+                to={`/shop/${category.slug}`}
                 className="group flex h-full flex-col justify-between gap-8 rounded-[20px] border border-line p-4 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-line-strong hover:shadow-soft"
                 style={{ background: `linear-gradient(160deg, ${tone.from}, ${tone.to})` }}
               >
@@ -308,7 +309,56 @@ function NewArrivals({ catalog }: { catalog?: StoreCatalog }) {
   );
 }
 
+function BestSellers() {
+  const { data } = useQuery({
+    queryKey: ["store", "catalog", "best-sellers"],
+    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { sort: "best-selling", limit: 4 }),
+  });
+
+  const products = data?.products ?? [];
+  if (products.length === 0) return null;
+
+  return (
+    <section className="mx-auto max-w-[1240px] px-5 pb-20">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-subtle">Proven</p>
+          <h2 className="display mt-2 text-[clamp(30px,3.6vw,44px)] leading-tight">Most bought this month</h2>
+        </div>
+        <Link to="/shop?sort=best-selling" className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-soft transition-colors hover:text-ink">
+          See what else sells
+          <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+      </div>
+      <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-4">
+        {products.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Newsletter() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!email.trim() || state === "sending") return;
+    setState("sending");
+    try {
+      await api.post<{ ok: boolean }>("/api/store/newsletter", { email: email.trim() });
+      setState("done");
+      setMessage("You’re on the list. One email a month, nothing else.");
+      setEmail("");
+    } catch {
+      setState("error");
+      setMessage("That email didn’t go through. Try again in a moment.");
+    }
+  };
+
   return (
     <section id="newsletter" className="mx-auto max-w-[1240px] scroll-mt-28 px-5">
       <div className="relative overflow-hidden rounded-[30px] border border-line bg-surface px-7 py-11 text-center sm:px-12">
@@ -318,15 +368,37 @@ function Newsletter() {
         <p className="relative mx-auto mt-3 max-w-[430px] text-[13px] leading-relaxed text-muted">
           New arrivals, occasional restocks and notes from the studio. One thoughtful email a month — never more.
         </p>
-        <form className="relative mx-auto mt-7 flex max-w-[440px] items-center gap-2 rounded-full border border-line bg-paper p-1.5 pl-5" onSubmit={(event) => event.preventDefault()}>
-          <input type="email" required placeholder="you@email.com" className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle" aria-label="Email address" />
-          <button type="submit" className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-paper transition-colors hover:bg-ink-soft">
-            Subscribe
+        <form className="relative mx-auto mt-7 flex max-w-[440px] items-center gap-2 rounded-full border border-line bg-paper p-1.5 pl-5" onSubmit={submit}>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setState("idle");
+            }}
+            placeholder="you@email.com"
+            className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-subtle"
+            aria-label="Email address"
+          />
+          <button
+            type="submit"
+            disabled={state === "sending"}
+            className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-paper transition-colors hover:bg-ink-soft disabled:opacity-60"
+          >
+            {state === "sending" ? "Adding…" : "Subscribe"}
           </button>
         </form>
-        <p className="relative mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-subtle">
-          <Check className="size-3 text-success" />
-          No spam. Unsubscribe in one click.
+        <p
+          className={
+            state === "error"
+              ? "relative mt-3 text-[10.5px] text-danger"
+              : state === "done"
+                ? "relative mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-success"
+                : "relative mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-subtle"
+          }
+        >
+          {state === "done" || state === "error" ? message : <><Check className="size-3 text-success" /> No spam. Unsubscribe in one click.</>}
         </p>
       </div>
     </section>
@@ -341,6 +413,7 @@ export function HomePage() {
       <Hero catalog={data} />
       <Categories catalog={data} />
       <Featured catalog={data} loading={isLoading} />
+      <BestSellers />
       <Story />
       <NewArrivals catalog={data} />
       <Newsletter />
