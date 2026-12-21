@@ -29,7 +29,7 @@ function Root() {
   }, [theme]);
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/admin">
       <App />
       <NotchToaster position="bottom-center" mode="floating" animation="smooth" />
     </BrowserRouter>

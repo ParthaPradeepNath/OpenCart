@@ -4,10 +4,10 @@ OpenCart is a two-sided commerce app: a buyer-facing storefront and a seller bac
 React + Vite + Tailwind apps talking to one Fastify API over Postgres.
 
 ```
-frontend/            buyer storefront (React 19 + Vite + Tailwind 4)      :5173
-  src/features       home, shop, product, checkout, confirmation
+frontend/            buyer storefront + common login (Vite + Tailwind)  :5173
+  src/features       home, shop, product, checkout, confirmation, login
   src/components     header, footer, cart drawer, product art, cards
-admin/               seller dashboard (React 19 + Vite + Tailwind 4)     :5174
+admin/               seller dashboard, mounted at /admin/ (Vite)         :5174*
   src/features       dashboard, products, orders, customers, discounts,
                      finances, analytics, content, settings, assistant
   src/components     design system, chart kit, EvilCharts ports
@@ -30,8 +30,13 @@ bun run seed
 bun run dev                                  # store :5173, admin :5174, api :4000
 ```
 
-- Storefront: http://127.0.0.1:5173 — browse, add to bag, check out as a guest.
-- Admin: http://127.0.0.1:5174 — sign in with `admin@opencart.dev / opencart1234`.
+Everything is served from **http://127.0.0.1:5173**:
+
+- `/` — storefront. Browse, add to bag, check out as a guest.
+- `/login` — one login with Buyer and Seller tabs.
+- `/admin` — dashboard; sellers land here after signing in (`admin@opencart.dev / opencart1234`).
+- The admin app also runs standalone on `:5174/admin/` for isolated work; in dev the storefront
+  proxies `/admin` to it, so sellers never leave port 5173.
 
 Individual apps: `bun run dev:frontend`, `bun run dev:admin`, `bun run dev:backend`.
 

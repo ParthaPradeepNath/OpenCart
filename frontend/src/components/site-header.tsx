@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bag, Menu, Search, X } from "@/components/icons";
 import { useCart } from "@/lib/cart";
+import { isStaff, signOut, useSession } from "@/lib/session";
 import { cn } from "@/lib/cn";
 
 const LINKS = [
@@ -13,7 +14,9 @@ const LINKS = [
 
 export function SiteHeader() {
   const { count, openBag } = useCart();
+  const { data: user } = useSession();
   const navigate = useNavigate();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -85,6 +88,53 @@ export function SiteHeader() {
                 aria-label="Search products"
               />
             </form>
+
+            {user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((value) => !value)}
+                  className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-3.5 text-[12.5px] font-medium transition-colors hover:border-line-strong"
+                  aria-expanded={accountOpen}
+                  aria-label="Account menu"
+                >
+                  <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-ink">
+                    {user.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="hidden max-w-[90px] truncate sm:inline">{user.name.split(" ")[0]}</span>
+                </button>
+                {accountOpen ? (
+                  <div className="absolute right-0 top-12 w-[210px] overflow-hidden rounded-[16px] border border-line bg-surface p-1.5 shadow-lift">
+                    <div className="px-3 py-2">
+                      <p className="truncate text-[12.5px] font-medium">{user.name}</p>
+                      <p className="truncate text-[11px] text-subtle">{isStaff(user) ? "Seller account" : "Buyer account"}</p>
+                    </div>
+                    {isStaff(user) ? (
+                      <a href="/admin" onClick={() => setAccountOpen(false)} className="block rounded-[10px] px-3 py-2 text-[12px] text-ink-soft hover:bg-paper">
+                        Seller dashboard
+                      </a>
+                    ) : null}
+                    <Link to="/" onClick={() => setAccountOpen(false)} className="block rounded-[10px] px-3 py-2 text-[12px] text-ink-soft hover:bg-paper">
+                      Storefront
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void signOut()}
+                      className="block w-full rounded-[10px] px-3 py-2 text-left text-[12px] text-danger hover:bg-paper"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+              >
+                Sign in
+              </Link>
+            )}
 
             <button
               type="button"

@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { CartDrawer } from "@/components/cart-drawer";
 import { CheckoutPage } from "@/features/checkout/checkout-page";
 import { ConfirmationPage } from "@/features/checkout/confirmation-page";
+import { LoginPage } from "@/features/auth/login-page";
 import { HomePage } from "@/features/home/home-page";
 import { ProductPage } from "@/features/product/product-page";
 import { ShopPage } from "@/features/shop/shop-page";
@@ -25,6 +26,7 @@ export function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/product/:slug" element={<ProductPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />

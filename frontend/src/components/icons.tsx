@@ -153,6 +153,14 @@ export const Quote = (props: IconProps) => (
   </svg>
 );
 
+export const Store = (props: IconProps) => (
+  <svg {...base(props)}>
+    <path d="M4 9.5V20h16V9.5" />
+    <path d="M3.5 9.5 5.5 4h13l2 5.5a2.4 2.4 0 0 1-4.2 2.3 2.4 2.4 0 0 1-4.3 0 2.4 2.4 0 0 1-4.3 0 2.4 2.4 0 0 1-4.2-2.3Z" />
+    <path d="M10 20v-5h4v5" />
+  </svg>
+);
+
 export const Menu = (props: IconProps) => (
   <svg {...base(props)}>
     <path d="M4 7h16M4 12h16M4 17h16" />

@@ -1,4 +1,5 @@
-import { Outlet, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Outlet } from "react-router-dom";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { isBuyer, useSession } from "@/lib/auth-client";
@@ -15,12 +16,19 @@ export function FullScreenLoader() {
   );
 }
 
+function RedirectTo({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <FullScreenLoader />;
+}
+
 export function AppShell() {
   const { data, isPending } = useSession();
 
   if (isPending) return <FullScreenLoader />;
-  if (!data?.session) return <Navigate to="/login" replace />;
-  if (isBuyer((data.user as { role?: string } | undefined)?.role)) return <Navigate to="/account" replace />;
+  if (!data?.session) return <RedirectTo to="/login" />;
+  if (isBuyer((data.user as { role?: string } | undefined)?.role)) return <RedirectTo to="/" />;
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

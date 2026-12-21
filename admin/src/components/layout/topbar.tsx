@@ -43,7 +43,7 @@ export function Topbar() {
 
   const logout = async () => {
     await signOut();
-    navigate("/login", { replace: true });
+    window.location.assign("/login");
   };
 
   return (
