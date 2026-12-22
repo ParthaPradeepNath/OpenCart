@@ -8,6 +8,7 @@ import {
   orderEvents,
   orderItems,
   orders,
+  products,
   transactions,
 } from "../db/schema";
 import { recordAudit } from "../lib/audit";
@@ -116,6 +117,26 @@ export async function getOrdersId(
   };
 }
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function restockOrderItems(tx: Transaction, orderId: string) {
+  const items = await tx
+    .select({ productId: orderItems.productId, qty: orderItems.qty })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId));
+
+  for (const item of items) {
+    if (!item.productId) continue;
+    await tx
+      .update(products)
+      .set({
+        stock: sql`${products.stock} + ${item.qty}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(products.id, item.productId));
+  }
+}
+
 export async function patchOrdersIdStatus(
   request: FastifyRequest,
   reply: FastifyReply
@@ -143,31 +164,44 @@ export async function patchOrdersIdStatus(
   }
 
   const now = new Date();
-  const [updated] = await db
-    .update(orders)
-    .set({
-      status: next,
-      carrier: input.data.carrier ?? current.carrier,
-      trackingNo: input.data.trackingNo ?? current.trackingNo,
-      shippedAt: next === "shipped" ? now : current.shippedAt,
-      deliveredAt: next === "delivered" ? now : current.deliveredAt,
-      updatedAt: now,
-    })
-    .where(eq(orders.id, id))
-    .returning();
+  const statusChanged = next !== current.status;
+  const restock =
+    statusChanged && next === "cancelled" && current.channel === "online_store";
 
-  await db.insert(orderEvents).values({
-    orderId: id,
-    type: `order.${next}`,
-    message:
-      input.data.note?.trim() || `Status changed to ${next.replace(/_/g, " ")}`,
-    actorId: request.sessionUser?.id ?? null,
-    payload: {
-      from: current.status,
-      to: next,
-      carrier: input.data.carrier,
-      trackingNo: input.data.trackingNo,
-    },
+  const [updated] = await db.transaction(async (tx) => {
+    const row = await tx
+      .update(orders)
+      .set({
+        status: next,
+        carrier: input.data.carrier ?? current.carrier,
+        trackingNo: input.data.trackingNo ?? current.trackingNo,
+        shippedAt: next === "shipped" ? now : current.shippedAt,
+        deliveredAt: next === "delivered" ? now : current.deliveredAt,
+        updatedAt: now,
+      })
+      .where(eq(orders.id, id))
+      .returning();
+
+    if (restock) await restockOrderItems(tx, id);
+
+    if (statusChanged) {
+      await tx.insert(orderEvents).values({
+        orderId: id,
+        type: `order.${next}`,
+        message:
+          input.data.note?.trim() ||
+          `Status changed to ${next.replace(/_/g, " ")}`,
+        actorId: request.sessionUser?.id ?? null,
+        payload: {
+          from: current.status,
+          to: next,
+          carrier: input.data.carrier,
+          trackingNo: input.data.trackingNo,
+        },
+      });
+    }
+
+    return row;
   });
 
   await recordAudit(request, {
@@ -197,29 +231,53 @@ export async function patchOrdersIdRefund(
   const current = rows[0];
   if (!current)
     return reply.code(404).send({ error: { message: "Order not found" } });
-  if (input.data.amountCents > current.totalCents) {
+  if (current.paymentStatus === "refunded") {
     return reply
-      .code(422)
-      .send({ error: { message: "Refund is larger than the order total" } });
+      .code(409)
+      .send({ error: { message: "This order is already refunded" } });
   }
 
-  const full = input.data.amountCents === current.totalCents;
-  const [updated] = await db
-    .update(orders)
-    .set({
-      status: full ? "refunded" : current.status,
-      paymentStatus: full ? "refunded" : "partially_refunded",
-      updatedAt: new Date(),
+  const refundedRows = await db
+    .select({
+      amount: sql<number>`coalesce(sum((${orderEvents.payload} ->> 'amountCents')::int), 0)`,
     })
-    .where(eq(orders.id, id))
-    .returning();
+    .from(orderEvents)
+    .where(
+      and(eq(orderEvents.orderId, id), eq(orderEvents.type, "order.refunded"))
+    );
+  const alreadyRefunded = Number(refundedRows[0]?.amount ?? 0);
+  if (alreadyRefunded + input.data.amountCents > current.totalCents) {
+    return reply.code(422).send({
+      error: {
+        message: `You can refund up to ${((current.totalCents - alreadyRefunded) / 100).toFixed(2)} more on this order`,
+      },
+    });
+  }
 
-  await db.insert(orderEvents).values({
-    orderId: id,
-    type: "order.refunded",
-    message: input.data.reason,
-    actorId: request.sessionUser?.id ?? null,
-    payload: { amountCents: input.data.amountCents, full },
+  const full = alreadyRefunded + input.data.amountCents >= current.totalCents;
+  const [updated] = await db.transaction(async (tx) => {
+    const row = await tx
+      .update(orders)
+      .set({
+        status: full ? "refunded" : current.status,
+        paymentStatus: full ? "refunded" : "partially_refunded",
+        updatedAt: new Date(),
+      })
+      .where(eq(orders.id, id))
+      .returning();
+
+    if (full && current.channel === "online_store")
+      await restockOrderItems(tx, id);
+
+    await tx.insert(orderEvents).values({
+      orderId: id,
+      type: "order.refunded",
+      message: input.data.reason,
+      actorId: request.sessionUser?.id ?? null,
+      payload: { amountCents: input.data.amountCents, full },
+    });
+
+    return row;
   });
 
   await recordAudit(request, {
