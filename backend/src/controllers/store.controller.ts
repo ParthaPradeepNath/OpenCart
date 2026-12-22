@@ -34,6 +34,10 @@ import {
   reviews,
 } from "../db/schema";
 import {
+  issueInvoiceForPayment,
+  recordCapturedPayment,
+} from "../services/payments.service";
+import {
   evaluateCoupon,
   nextOrderNo,
   orderView,
@@ -494,6 +498,13 @@ export async function postStoreOrdersOrderNoPay(
   }
 
   await db.transaction(async (tx) => {
+    const invoice = await issueInvoiceForPayment(tx, {
+      orderId: order.id,
+      orderNo,
+      totalCents: order.totalCents,
+      method,
+    });
+
     if (method === "cod") {
       await tx
         .update(orders)
@@ -507,7 +518,12 @@ export async function postStoreOrdersOrderNoPay(
         orderId: order.id,
         type: "payment",
         message: `Cash on delivery selected · collect ${formatCents(order.totalCents)} at the door`,
-        payload: { method: "cod", gateway: "mock", outcome: "cod_confirmed" },
+        payload: {
+          method: "cod",
+          gateway: "mock",
+          outcome: "cod_confirmed",
+          invoiceNo: invoice?.invoiceNo,
+        },
       });
       return;
     }
@@ -521,11 +537,23 @@ export async function postStoreOrdersOrderNoPay(
         updatedAt: new Date(),
       })
       .where(eq(orders.id, order.id));
+    const payment = await recordCapturedPayment(tx, {
+      orderId: order.id,
+      orderNo,
+      totalCents: order.totalCents,
+      method,
+    });
     await tx.insert(orderEvents).values({
       orderId: order.id,
       type: "payment",
       message: `${formatCents(order.totalCents)} received via ${method === "upi" ? "UPI" : "card"} · mock gateway`,
-      payload: { method, gateway: "mock", outcome: "captured" },
+      payload: {
+        method,
+        gateway: "mock",
+        outcome: "captured",
+        invoiceNo: invoice?.invoiceNo,
+        transactionId: payment?.id,
+      },
     });
   });
 

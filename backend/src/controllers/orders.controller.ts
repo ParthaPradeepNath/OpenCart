@@ -13,6 +13,7 @@ import {
 } from "../db/schema";
 import { recordAudit } from "../lib/audit";
 import { requireRole } from "../middleware/require-role";
+import { recordRefundTransaction } from "../services/payments.service";
 import { refundSchema, statusUpdateSchema } from "../validators/orders";
 
 export async function getOrders(request: FastifyRequest) {
@@ -269,12 +270,23 @@ export async function patchOrdersIdRefund(
     if (full && current.channel === "online_store")
       await restockOrderItems(tx, id);
 
+    const refund = await recordRefundTransaction(tx, {
+      orderId: id,
+      orderNo: current.orderNo,
+      amountCents: input.data.amountCents,
+      full,
+    });
+
     await tx.insert(orderEvents).values({
       orderId: id,
       type: "order.refunded",
       message: input.data.reason,
       actorId: request.sessionUser?.id ?? null,
-      payload: { amountCents: input.data.amountCents, full },
+      payload: {
+        amountCents: input.data.amountCents,
+        full,
+        transactionId: refund.id,
+      },
     });
 
     return row;
