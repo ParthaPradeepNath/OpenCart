@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import { fromNodeHeaders } from "better-auth/node";
 import { sql } from "drizzle-orm";
 import Fastify from "fastify";
+import { ZodError } from "zod";
 
 import { auth } from "./auth";
 import { appConfig } from "./config/app";
@@ -71,6 +72,40 @@ export async function buildApp() {
       const text = await response.text();
       return reply.send(text ? text : null);
     },
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof ZodError)
+      return reply.code(422).send({
+        error: { message: "Check the request", issues: error.issues },
+      });
+
+    let cause: unknown = error;
+    let code: string | undefined;
+    for (let depth = 0; depth < 5 && cause; depth += 1) {
+      const candidate = cause as { code?: string; cause?: unknown };
+      if (typeof candidate.code === "string") {
+        code = candidate.code;
+        break;
+      }
+      cause = candidate.cause;
+    }
+    if (code === "22P02")
+      return reply
+        .code(422)
+        .send({ error: { message: "That identifier isn’t valid" } });
+
+    const failure = error as { statusCode?: number; message?: string };
+    const status = failure.statusCode ?? 500;
+    if (status >= 500) request.log.error({ err: error }, "request failed");
+    return reply.code(status).send({
+      error: {
+        message:
+          status >= 500
+            ? "Something went wrong"
+            : (failure.message ?? "Request failed"),
+      },
+    });
   });
 
   app.get("/api/health", async () => {

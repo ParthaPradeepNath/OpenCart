@@ -1,3 +1,4 @@
+import { dateRangeQuerySchema } from "@opencart/shared";
 import type { FastifyRequest } from "fastify";
 
 import {
@@ -6,11 +7,7 @@ import {
 } from "../services/dashboard.service";
 
 export async function getDashboardSummary(request: FastifyRequest) {
-  const query = request.query as {
-    preset?: string;
-    from?: string;
-    to?: string;
-  };
+  const query = dateRangeQuerySchema.parse(request.query);
   const range = resolveRange(query.preset, query.from, query.to);
   return buildDashboardSummary(range);
 }

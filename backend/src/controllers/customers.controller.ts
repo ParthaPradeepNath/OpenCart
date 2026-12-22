@@ -1,4 +1,4 @@
-import { CUSTOMER_SEGMENTS, pageOf, paginationSchema } from "@opencart/shared";
+import { customerListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
@@ -11,8 +11,8 @@ import { PUBLIC_EMAIL } from "../services/customers.service";
 import { updateSchema } from "../validators/customers";
 
 export async function getCustomers(request: FastifyRequest) {
-  const query = paginationSchema.parse(request.query);
-  const filters = request.query as { q?: string; segment?: string };
+  const query = customerListQuerySchema.parse(request.query);
+  const filters = query;
 
   const where: SQL[] = [];
   if (filters.q) {
@@ -20,14 +20,8 @@ export async function getCustomers(request: FastifyRequest) {
     const match = or(ilike(customers.name, term), ilike(customers.email, term));
     if (match) where.push(match);
   }
-  if (
-    filters.segment &&
-    CUSTOMER_SEGMENTS.includes(
-      filters.segment as (typeof CUSTOMER_SEGMENTS)[number]
-    )
-  ) {
+  if (filters.segment)
     where.push(sql`${customers.segment}::text = ${filters.segment}`);
-  }
 
   const clause = where.length > 0 ? and(...where) : undefined;
 

@@ -1,3 +1,4 @@
+import { contentListQuerySchema } from "@opencart/shared";
 import { and, desc, eq, ilike, sql } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
@@ -8,16 +9,10 @@ import { requireRole } from "../middleware/require-role";
 import { contentSchema } from "../validators/content";
 
 export async function getContent(request: FastifyRequest) {
-  const { status, kind, q } = request.query as {
-    status?: string;
-    kind?: string;
-    q?: string;
-  };
+  const { status, kind, q } = contentListQuerySchema.parse(request.query);
   const filters = [];
-  if (status && status !== "all")
-    filters.push(eq(contentPages.status, status as "draft" | "published"));
-  if (kind && kind !== "all")
-    filters.push(eq(contentPages.kind, kind as "page" | "post"));
+  if (status !== "all") filters.push(eq(contentPages.status, status));
+  if (kind !== "all") filters.push(eq(contentPages.kind, kind));
   if (q) filters.push(ilike(contentPages.title, `%${q}%`));
 
   const rows = await db

@@ -1,4 +1,9 @@
-import { pageOf, paginationSchema } from "@opencart/shared";
+import {
+  dateRangeQuerySchema,
+  invoiceListQuerySchema,
+  pageOf,
+  transactionListQuerySchema,
+} from "@opencart/shared";
 import {
   and,
   asc,
@@ -21,15 +26,11 @@ import {
   orders,
   transactions,
 } from "../db/schema";
-import {
-  ISO_DAY,
-  paidStatus,
-  resolveWindow,
-} from "../services/finances.service";
+import { paidStatus, resolveWindow } from "../services/finances.service";
 
 export async function getInvoices(request: FastifyRequest) {
-  const query = paginationSchema.parse(request.query);
-  const { q, status } = request.query as { q?: string; status?: string };
+  const query = invoiceListQuerySchema.parse(request.query);
+  const { q, status } = query;
 
   const filters: SQL[] = [];
   if (q) {
@@ -40,7 +41,7 @@ export async function getInvoices(request: FastifyRequest) {
     );
     if (match) filters.push(match);
   }
-  if (status && status !== "all") filters.push(eq(invoices.status, status));
+  if (status !== "all") filters.push(eq(invoices.status, status));
   const clause = filters.length > 0 ? and(...filters) : undefined;
 
   const [rows, totalRow] = await Promise.all([
@@ -102,12 +103,8 @@ export async function getInvoicesId(
 }
 
 export async function getTransactions(request: FastifyRequest) {
-  const query = paginationSchema.parse(request.query);
-  const { q, from, to } = request.query as {
-    q?: string;
-    from?: string;
-    to?: string;
-  };
+  const query = transactionListQuerySchema.parse(request.query);
+  const { q, from, to } = query;
 
   const filters: SQL[] = [];
   if (q) {
@@ -118,9 +115,9 @@ export async function getTransactions(request: FastifyRequest) {
     );
     if (match) filters.push(match);
   }
-  if (from && ISO_DAY.test(from))
+  if (from)
     filters.push(gte(transactions.createdAt, new Date(`${from}T00:00:00Z`)));
-  if (to && ISO_DAY.test(to))
+  if (to)
     filters.push(lte(transactions.createdAt, new Date(`${to}T23:59:59Z`)));
   const clause = filters.length > 0 ? and(...filters) : undefined;
 
@@ -167,11 +164,7 @@ export async function getTransactions(request: FastifyRequest) {
 }
 
 export async function getReportsSales(request: FastifyRequest) {
-  const { preset, from, to } = request.query as {
-    preset?: string;
-    from?: string;
-    to?: string;
-  };
+  const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
   const series = await db.execute(sql`

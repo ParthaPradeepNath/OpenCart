@@ -49,23 +49,13 @@ import {
   publicOrderNo,
   signOrderToken,
 } from "../utils/order-number";
+import { catalogQuerySchema, couponValidateSchema } from "../validators/store";
 
 export async function getStoreCatalog(request: FastifyRequest) {
-  const query = request.query as {
-    q?: string;
-    category?: string;
-    sort?: string;
-    limit?: string;
-    page?: string;
-    minPriceCents?: string;
-    maxPriceCents?: string;
-    minRating?: string;
-    inStock?: string;
-    onSale?: string;
-  };
-  const perPage = Math.min(Math.max(Number(query.limit ?? 24) || 24, 1), 60);
-  const page = Math.max(Number(query.page ?? 1) || 1, 1);
-  const sort = query.sort ?? "featured";
+  const query = catalogQuerySchema.parse(request.query);
+  const perPage = query.limit;
+  const page = query.page;
+  const sort = query.sort;
 
   const filters = [eq(products.status, "active")];
   if (query.q) {
@@ -78,12 +68,12 @@ export async function getStoreCatalog(request: FastifyRequest) {
     if (match) filters.push(match);
   }
   if (query.category) filters.push(eq(categories.slug, query.category));
-  if (query.minPriceCents)
-    filters.push(gte(products.priceCents, Number(query.minPriceCents)));
-  if (query.maxPriceCents)
-    filters.push(lte(products.priceCents, Number(query.maxPriceCents)));
-  if (query.minRating)
-    filters.push(gte(products.rating, Number(query.minRating)));
+  if (query.minPriceCents !== undefined)
+    filters.push(gte(products.priceCents, query.minPriceCents));
+  if (query.maxPriceCents !== undefined)
+    filters.push(lte(products.priceCents, query.maxPriceCents));
+  if (query.minRating !== undefined)
+    filters.push(gte(products.rating, query.minRating));
   if (query.inStock === "1") filters.push(sql`${products.stock} > 0`);
   if (query.onSale === "1")
     filters.push(sql`${products.compareAtCents} > ${products.priceCents}`);
@@ -199,19 +189,15 @@ export async function postStoreCouponsValidate(
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  const body = request.body as
-    { code?: string; subtotalCents?: number } | undefined;
-  const code = body?.code?.trim();
-  const subtotalCents = Number(body?.subtotalCents ?? 0);
-  if (!code)
-    return reply
-      .code(422)
-      .send({ error: { message: "Enter a discount code" } });
-  if (!Number.isFinite(subtotalCents) || subtotalCents <= 0) {
-    return reply
-      .code(422)
-      .send({ error: { message: "Add something to your bag first" } });
-  }
+  const parsed = couponValidateSchema.safeParse(request.body ?? {});
+  if (!parsed.success)
+    return reply.code(422).send({
+      error: {
+        message: parsed.error.issues[0]?.message ?? "Check the discount code",
+      },
+    });
+  const code = parsed.data.code;
+  const subtotalCents = parsed.data.subtotalCents;
 
   const outcome = await evaluateCoupon(code, subtotalCents);
   const result: CouponCheck = outcome.valid

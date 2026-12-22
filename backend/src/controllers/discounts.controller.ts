@@ -1,4 +1,4 @@
-import { pageOf, paginationSchema } from "@opencart/shared";
+import { discountListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
@@ -10,8 +10,8 @@ import { statusOf } from "../services/discounts.service";
 import { discountInputSchema } from "../validators/discounts";
 
 export async function getDiscounts(request: FastifyRequest) {
-  const query = paginationSchema.parse(request.query);
-  const { q, status } = request.query as { q?: string; status?: string };
+  const query = discountListQuerySchema.parse(request.query);
+  const { q, status } = query;
 
   const where: SQL[] = [];
   if (q) where.push(ilike(discounts.code, `%${q}%`));
@@ -24,9 +24,9 @@ export async function getDiscounts(request: FastifyRequest) {
     .orderBy(desc(discounts.createdAt));
   const decorated = rows.map((row) => ({ ...row, status: statusOf(row) }));
   const filtered =
-    status && status !== "all"
-      ? decorated.filter((row) => row.status === status)
-      : decorated;
+    status === "all"
+      ? decorated
+      : decorated.filter((row) => row.status === status);
 
   const start = (query.page - 1) * query.pageSize;
   return pageOf(

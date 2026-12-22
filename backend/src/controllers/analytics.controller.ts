@@ -1,3 +1,4 @@
+import { dateRangeQuerySchema } from "@opencart/shared";
 import { and, gte, lte, sql } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 
@@ -7,11 +8,7 @@ import { resolveWindow } from "../services/finances.service";
 import { rows } from "../utils/sql";
 
 export async function getAnalyticsTraffic(request: FastifyRequest) {
-  const { preset, from, to } = request.query as {
-    preset?: string;
-    from?: string;
-    to?: string;
-  };
+  const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
   const [current, previous] = await Promise.all([
@@ -83,11 +80,7 @@ export async function getAnalyticsTraffic(request: FastifyRequest) {
 }
 
 export async function getAnalyticsFunnel(request: FastifyRequest) {
-  const { preset, from, to } = request.query as {
-    preset?: string;
-    from?: string;
-    to?: string;
-  };
+  const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
   const metricRow = await db
@@ -190,11 +183,7 @@ export async function getAnalyticsCohorts(_request: FastifyRequest) {
 }
 
 export async function getAnalyticsTopProducts(request: FastifyRequest) {
-  const { preset, from, to } = request.query as {
-    preset?: string;
-    from?: string;
-    to?: string;
-  };
+  const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
   return {
