@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import type {
   CheckoutResult,
   PaymentMethod,
+  SavedAddress,
   StoreCatalog,
 } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
@@ -31,6 +32,7 @@ import {
   FREE_SHIPPING_FROM_CENTS,
 } from "@/constants/shipping";
 import { ProductArt } from "@/features/product/components/product-art";
+import { useSeo } from "@/hooks/use-seo";
 import { useSession } from "@/hooks/use-session";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
@@ -110,6 +112,14 @@ export function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const prefilledAddress = useRef(false);
+
+  useSeo({
+    title: "Checkout",
+    description: "Confirm delivery and payment for your OpenCart order.",
+    path: "/checkout",
+    noindex: true,
+  });
   const { data: suggestions } = useQuery({
     queryKey: ["store", "catalog", "checkout-addons"],
     queryFn: () =>
@@ -119,6 +129,32 @@ export function CheckoutPage() {
       }),
     enabled: lines.length > 0,
   });
+  const { data: savedAddresses } = useQuery({
+    queryKey: ["account", "addresses"],
+    queryFn: () => api.get<{ items: SavedAddress[] }>("/api/account/addresses"),
+    enabled: Boolean(user),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (prefilledAddress.current || !user) return;
+    const address =
+      savedAddresses?.items.find((item) => item.isDefault) ??
+      savedAddresses?.items[0];
+    if (!address) return;
+    prefilledAddress.current = true;
+    setForm((current) => ({
+      ...current,
+      name: current.name || user.name || "",
+      email: current.email || user.email || "",
+      line1: address.line1,
+      line2: address.line2 ?? "",
+      city: address.city,
+      region: address.region,
+      postalCode: address.postalCode,
+    }));
+  }, [user, savedAddresses]);
+
   const shippingCents =
     coupon?.freeShipping && shippingMethod === "standard"
       ? 0

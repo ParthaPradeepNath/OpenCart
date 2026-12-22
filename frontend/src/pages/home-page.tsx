@@ -10,6 +10,7 @@ import { useTheme } from "@/components/common/theme-provider";
 import { HeroShowcase } from "@/features/home/components/hero-showcase";
 import { toneFor } from "@/features/product/components/product-art";
 import { ProductCard } from "@/features/product/components/product-card";
+import { useSeo } from "@/hooks/use-seo";
 import { useWishlistIds } from "@/hooks/use-wishlist";
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";
@@ -419,6 +420,33 @@ export function HomePage() {
   const { data, isLoading } = useQuery({
     queryKey: ["store", "catalog", "home"],
     queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 24 }),
+  });
+
+  useSeo({
+    title: "OpenCart — Objects for a better everyday",
+    description:
+      "A considered catalogue of audio, computing, gaming and home essentials. Free shipping over ₹1,499.",
+    path: "/",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "OpenCart",
+        url: window.location.origin,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${window.location.origin}/shop?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: "OpenCart",
+        url: window.location.origin,
+        logo: `${window.location.origin}/icon-512.png`,
+      },
+    ],
   });
   return (
     <>

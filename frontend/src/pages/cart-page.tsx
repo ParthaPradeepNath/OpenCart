@@ -19,6 +19,7 @@ import {
 import { FREE_SHIPPING_FROM_CENTS } from "@/constants/shipping";
 import { ProductArt } from "@/features/product/components/product-art";
 import { ProductCard } from "@/features/product/components/product-card";
+import { useSeo } from "@/hooks/use-seo";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
 import type { AppliedCoupon } from "@/types/shipping";
@@ -33,6 +34,13 @@ const PERKS = [
 export function CartPage() {
   const { lines, subtotalCents, setQty, remove, count } = useCart();
   const navigate = useNavigate();
+
+  useSeo({
+    title: "Your bag",
+    description: "Review the pieces in your OpenCart bag before checkout.",
+    path: "/cart",
+    noindex: true,
+  });
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(() =>
     readCoupon()
   );

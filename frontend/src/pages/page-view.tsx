@@ -4,6 +4,7 @@ import type { StorePage, StorePageSummary } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
 
 import { ArrowLeft, ArrowRight, Check } from "@/components/common/icons";
+import { useSeo } from "@/hooks/use-seo";
 import { api } from "@/services/api-client";
 
 function formatDate(value: string) {
@@ -33,6 +34,23 @@ export function PageView() {
     queryKey: ["store", "pages"],
     queryFn: () => api.get<{ pages: StorePageSummary[] }>("/api/store/pages"),
     staleTime: 5 * 60_000,
+  });
+
+  useSeo({
+    title: page?.title ?? "Help & policies",
+    description: page?.excerpt || undefined,
+    path: `/pages/${slug}`,
+    type: "article",
+    jsonLd: page
+      ? {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          name: page.title,
+          description: page.excerpt,
+          url: `${window.location.origin}/pages/${page.slug}`,
+          dateModified: page.updatedAt,
+        }
+      : undefined,
   });
 
   if (isLoading) {

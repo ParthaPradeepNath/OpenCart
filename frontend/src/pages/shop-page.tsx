@@ -19,6 +19,7 @@ import {
 } from "@/components/common/icons";
 import { PRICE_BANDS } from "@/constants/price-bands";
 import { ProductCard } from "@/features/product/components/product-card";
+import { useSeo } from "@/hooks/use-seo";
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";
 
@@ -76,6 +77,25 @@ export function ShopPage() {
   const stock = params.get("stock") === "1";
   const sale = params.get("sale") === "1";
   const category = routeCategory ?? "";
+
+  const pageLabel = q
+    ? `Search · ${q}`
+    : category
+      ? category.replace(/-/g, " ")
+      : "Shop the catalogue";
+
+  useSeo({
+    title: pageLabel,
+    description:
+      "Browse audio, computing, gaming and home essentials from OpenCart.",
+    path: category ? `/shop/${category}` : "/shop",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: pageLabel,
+      url: `${window.location.origin}${category ? `/shop/${category}` : "/shop"}`,
+    },
+  });
 
   const [term, setTerm] = useState(q);
   const [filtersOpen, setFiltersOpen] = useState(false);

@@ -20,6 +20,8 @@ import {
 import { EXPRESS_SHIPPING_CENTS } from "@/constants/shipping";
 import { ProductArt, Stars } from "@/features/product/components/product-art";
 import { ProductCard } from "@/features/product/components/product-card";
+import { ProductReviews } from "@/features/product/components/product-reviews";
+import { useSeo } from "@/hooks/use-seo";
 import { useWishlistIds } from "@/hooks/use-wishlist";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
@@ -71,6 +73,35 @@ export function ProductPage() {
     queryKey: ["store", "product", slug],
     queryFn: () => api.get<StoreProductDetail>(`/api/store/products/${slug}`),
     enabled: Boolean(slug),
+  });
+
+  useSeo({
+    title: product?.seoTitle || product?.name || "Product",
+    description: product?.seoDescription || product?.description || undefined,
+    path: `/product/${slug}`,
+    image: product?.imageUrl,
+    type: "product",
+    jsonLd: product
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          sku: product.sku,
+          description: product.seoDescription || product.description,
+          image: product.imageUrl ? [product.imageUrl] : undefined,
+          category: product.category?.name,
+          offers: {
+            "@type": "Offer",
+            price: (product.priceCents / 100).toFixed(2),
+            priceCurrency: "INR",
+            availability:
+              product.stock > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            url: `${window.location.origin}/product/${product.slug}`,
+          },
+        }
+      : undefined,
   });
 
   useEffect(() => {
@@ -460,6 +491,8 @@ export function ProductPage() {
           </div>
         </motion.div>
       </div>
+
+      <ProductReviews slug={slug} productId={product.id} />
 
       {product.related.length > 0 ? (
         <section className="mt-24">

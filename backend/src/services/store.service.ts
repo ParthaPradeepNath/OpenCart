@@ -39,6 +39,8 @@ export const productColumns = {
   rating: products.rating,
   tags: products.tags,
   imageUrl: products.imageUrl,
+  seoTitle: products.seoTitle,
+  seoDescription: products.seoDescription,
   categoryName: categories.name,
   categorySlug: categories.slug,
 };
@@ -55,6 +57,8 @@ export type ProductRow = {
   rating: number;
   tags: string[];
   imageUrl: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   categoryName: string | null;
   categorySlug: string | null;
 };
@@ -72,6 +76,8 @@ export function toProduct(row: ProductRow): StoreProduct {
     rating: row.rating,
     tags: row.tags,
     imageUrl: row.imageUrl,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     category:
       row.categoryName && row.categorySlug
         ? { name: row.categoryName, slug: row.categorySlug }
@@ -179,12 +185,17 @@ export async function orderView(
   const [items, events, invoice] = await Promise.all([
     db
       .select({
+        productId: orderItems.productId,
+        slug: products.slug,
         name: orderItems.name,
         sku: orderItems.sku,
         qty: orderItems.qty,
         unitPriceCents: orderItems.unitPriceCents,
+        stock: sql<number>`coalesce(${products.stock}, 0)`,
+        imageUrl: products.imageUrl,
       })
       .from(orderItems)
+      .leftJoin(products, eq(products.id, orderItems.productId))
       .where(eq(orderItems.orderId, row.id)),
     db
       .select({
@@ -263,8 +274,8 @@ export async function viewableOrder(request: FastifyRequest, orderNo: string) {
   if (email && view.customerEmail && email === view.customerEmail.toLowerCase())
     return view;
 
-  if (request.sessionUser && request.sessionUser.role !== "customer")
-    return view;
+  const role = session?.user?.role ?? request.sessionUser?.role;
+  if (role && role !== "customer") return view;
 
   return null;
 }

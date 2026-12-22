@@ -13,12 +13,15 @@ import { toast } from "notch-toast";
 import {
   Bell,
   HeartOutline,
+  MapPin,
   Package,
   Receipt,
   Settings as SettingsIcon,
   User,
 } from "@/components/common/icons";
 import { useTheme } from "@/components/common/theme-provider";
+import { AccountOrderDetail } from "@/features/account/components/order-detail";
+import { SavedAddresses } from "@/features/account/components/saved-addresses";
 import { signOut } from "@/features/auth/services/auth-service";
 import { ProductCard } from "@/features/product/components/product-card";
 import { useSession } from "@/hooks/use-session";
@@ -62,6 +65,7 @@ type AccountPayload = {
 const SECTIONS = [
   { id: "profile", label: "My profile", Icon: User },
   { id: "orders", label: "Orders", Icon: Package },
+  { id: "addresses", label: "Addresses", Icon: MapPin },
   { id: "favorites", label: "Favourites", Icon: HeartOutline },
   { id: "notifications", label: "Notifications", Icon: Bell },
   { id: "settings", label: "Settings", Icon: SettingsIcon },
@@ -132,6 +136,7 @@ export function AccountPage() {
 
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [openOrderNo, setOpenOrderNo] = useState<string | null>(null);
   const [draft, setDraft] = useState({ name: "", phone: "", emailOptIn: true });
 
   const saveProfile = useMutation({
@@ -430,6 +435,10 @@ export function AccountPage() {
             )}
           </Panel>
 
+          <Panel id="addresses" title="Saved addresses">
+            <SavedAddresses />
+          </Panel>
+
           <Panel id="orders" title="Orders">
             {orders.length === 0 ? (
               <div className="border-line bg-paper rounded-[18px] border px-6 py-10 text-center">
@@ -484,7 +493,28 @@ export function AccountPage() {
                       >
                         <Receipt className="size-4" />
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenOrderNo((current) =>
+                            current === order.orderNo ? null : order.orderNo
+                          )
+                        }
+                        aria-expanded={openOrderNo === order.orderNo}
+                        className="text-subtle hover:text-ink text-[11.5px] font-medium"
+                      >
+                        {openOrderNo === order.orderNo
+                          ? "Hide details"
+                          : "Details"}
+                      </button>
                     </div>
+                    {openOrderNo === order.orderNo ? (
+                      <div className="w-full">
+                        <AccountOrderDetail
+                          orderNo={order.orderNo.replace(/^#/, "")}
+                        />
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ul>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ArrowRight, Search } from "@/components/common/icons";
+import { useSeo } from "@/hooks/use-seo";
 
 const DEPARTMENTS = [
   { name: "Audio", slug: "audio" },
@@ -14,6 +15,8 @@ const DEPARTMENTS = [
 
 export function NotFoundPage() {
   const navigate = useNavigate();
+
+  useSeo({ title: "Page not found", path: "/404", noindex: true });
   const [term, setTerm] = useState("");
 
   return (

@@ -19,6 +19,7 @@ import {
   Receipt,
   Truck,
 } from "@/components/common/icons";
+import { useSeo } from "@/hooks/use-seo";
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";
 
@@ -47,6 +48,12 @@ export function ConfirmationPage() {
   const orderNo = (pathOrderNo ?? hash.replace(/^#/, ""))
     .replace(/^#/, "")
     .trim();
+
+  useSeo({
+    title: orderNo ? `Order #${orderNo}` : "Order confirmation",
+    path: `/order/${orderNo}`,
+    noindex: true,
+  });
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["store", "order", orderNo, token],

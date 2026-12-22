@@ -12,4 +12,9 @@ export async function accountRoutes(app: FastifyInstance) {
   );
   app.post("/account/wishlist/merge", controller.postAccountWishlistMerge);
   app.get("/account/wishlist", controller.getAccountWishlist);
+  app.get("/account/addresses", controller.getAccountAddresses);
+  app.post("/account/addresses", controller.postAccountAddresses);
+  app.patch("/account/addresses/:id", controller.patchAccountAddressesId);
+  app.delete("/account/addresses/:id", controller.deleteAccountAddressesId);
+  app.post("/account/reviews", controller.postAccountReviews);
 }

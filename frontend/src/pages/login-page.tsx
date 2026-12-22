@@ -14,6 +14,7 @@ import {
   User,
   UserPlus,
 } from "@/components/common/icons";
+import { useSeo } from "@/hooks/use-seo";
 import {
   isBuyer,
   signIn,
@@ -135,6 +136,12 @@ function ImageColumn({
 
 export function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const signup = mode === "signup";
+
+  useSeo({
+    title: signup ? "Create an account" : "Sign in",
+    path: signup ? "/signup" : "/login",
+    noindex: true,
+  });
   const [role, setRole] = useState<SignupRole>("seller");
   const [name, setName] = useState("");
   const [email, setEmail] = useState<string>(signup ? "" : DEMO.seller.email);

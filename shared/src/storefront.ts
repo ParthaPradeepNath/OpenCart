@@ -19,6 +19,8 @@ export type StoreProduct = {
   rating: number;
   tags: string[];
   imageUrl: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
   category: { name: string; slug: string } | null;
 };
 
@@ -119,10 +121,14 @@ export type CouponCheck = {
 };
 
 export type StoreOrderLine = {
+  productId: string | null;
+  slug: string | null;
   name: string;
   sku: string;
   qty: number;
   unitPriceCents: number;
+  stock: number;
+  imageUrl: string | null;
 };
 
 export type StoreOrderEvent = {

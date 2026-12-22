@@ -18,6 +18,14 @@ export default defineConfig({
         target: "http://127.0.0.1:4000",
         changeOrigin: false,
       },
+      "/sitemap.xml": {
+        target: "http://127.0.0.1:4000",
+        changeOrigin: false,
+      },
+      "/robots.txt": {
+        target: "http://127.0.0.1:4000",
+        changeOrigin: false,
+      },
     },
   },
   preview: {

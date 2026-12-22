@@ -121,6 +121,13 @@ truncate between tests. Point it at any disposable Postgres in CI.
 - Guest checkout that validates on the server, applies discount codes, reserves stock and writes a real
   order into the same tables the admin reads — new orders appear in the dashboard straight away.
 - Order confirmation at `/order/:orderNo` with items, totals and the delivery address.
+- Saved addresses: buyers keep an address book in `/account`, and checkout fills the default one in.
+- Full order detail inside `/account` — line items, totals, delivery address, tracking — with **Buy again**
+  that re-adds everything still in stock to the bag.
+- Product reviews with star breakdowns, verified-purchase badges and a live rating average that updates the
+  catalogue and product page.
+- SEO: per-route title, description, Open Graph and canonical tags, Product/Organization/Collection JSON-LD,
+  and a generated `/sitemap.xml` plus `/robots.txt` built from the live catalogue and published pages.
 
 ## Admin
 
@@ -138,12 +145,15 @@ truncate between tests. Point it at any disposable Postgres in CI.
 
 ## Public API
 
-| Endpoint                         | Purpose                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------- |
-| `GET /api/store/catalog`         | Active products with department counts (`q`, `category`, `sort`, `limit`) |
-| `GET /api/store/products/:slug`  | Product detail plus related items                                         |
-| `POST /api/store/orders`         | Guest checkout: validates items, stock and discount, creates the order    |
-| `GET /api/store/orders/:orderNo` | Order confirmation payload                                                |
+| Endpoint                                | Purpose                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `GET /api/store/catalog`                | Active products with department counts (`q`, `category`, `sort`, `limit`) |
+| `GET /api/store/products/:slug`         | Product detail plus related items                                         |
+| `POST /api/store/orders`                | Guest checkout: validates items, stock and discount, creates the order    |
+| `GET /api/store/orders/:orderNo`        | Order confirmation payload (token, buyer session or staff role)           |
+| `GET /api/store/products/:slug/reviews` | Published reviews with average and star breakdown                         |
+| `GET /sitemap.xml`                      | Sitemap of active products and published pages                            |
+| `GET /robots.txt`                       | Crawl rules pointing at the sitemap                                       |
 
 ## Conventions
 

@@ -5,6 +5,7 @@ import * as controller from "../controllers/store.controller";
 export async function storeRoutes(app: FastifyInstance) {
   app.get("/store/catalog", controller.getStoreCatalog);
   app.get("/store/products/:slug", controller.getStoreProductsSlug);
+  app.get("/store/products/:slug/reviews", controller.getStoreProductReviews);
   app.post("/store/coupons/validate", controller.postStoreCouponsValidate);
   app.post("/store/orders", controller.postStoreOrders);
   app.post("/store/orders/:orderNo/pay", controller.postStoreOrdersOrderNoPay);

@@ -9,6 +9,8 @@ const MIGRATIONS_FOLDER = fileURLToPath(
 );
 
 const TABLES = [
+  "reviews",
+  "addresses",
   "wishlist_items",
   "ai_messages",
   "audit_log",

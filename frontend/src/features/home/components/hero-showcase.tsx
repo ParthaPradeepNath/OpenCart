@@ -96,6 +96,8 @@ function useFallbackProducts(): StoreProduct[] {
         rating: item.rating,
         tags: [],
         imageUrl: null,
+        seoTitle: null,
+        seoDescription: null,
         category: { name: item.category, slug: item.slug },
       })),
     []

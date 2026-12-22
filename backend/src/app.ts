@@ -21,6 +21,7 @@ import { ordersRoutes as orderRoutes } from "./routes/orders";
 import { productsRoutes as productRoutes } from "./routes/products";
 import { settingsRoutes } from "./routes/settings";
 import { storeRoutes } from "./routes/store";
+import { robotsTxt, sitemapXml } from "./services/seo.service";
 
 export async function buildApp() {
   const app = Fastify({
@@ -76,6 +77,20 @@ export async function buildApp() {
     await db.execute(sql`select 1`);
     return { status: "ok", uptime: process.uptime() };
   });
+
+  app.get("/sitemap.xml", async (_request, reply) =>
+    reply
+      .type("application/xml")
+      .header("cache-control", "public, max-age=3600")
+      .send(await sitemapXml())
+  );
+
+  app.get("/robots.txt", async (_request, reply) =>
+    reply
+      .type("text/plain")
+      .header("cache-control", "public, max-age=3600")
+      .send(robotsTxt())
+  );
 
   registerSessionMiddleware(app);
 

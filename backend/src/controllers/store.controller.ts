@@ -31,6 +31,7 @@ import {
   orderItems,
   orders,
   products,
+  reviews,
 } from "../db/schema";
 import {
   evaluateCoupon,
@@ -604,3 +605,75 @@ export async function postStoreNewsletter(
 }
 
 const newsletterSignups = new Map<string, string>();
+
+export async function getStoreProductReviews(
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  const { slug } = request.params as { slug: string };
+  const [product] = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(and(eq(products.slug, slug), eq(products.status, "active")))
+    .limit(1);
+  if (!product)
+    return reply.code(404).send({ error: { message: "Product not found" } });
+
+  const [rows, counts] = await Promise.all([
+    db
+      .select({
+        id: reviews.id,
+        rating: reviews.rating,
+        title: reviews.title,
+        body: reviews.body,
+        verified: reviews.verified,
+        createdAt: reviews.createdAt,
+        name: customers.name,
+      })
+      .from(reviews)
+      .innerJoin(customers, eq(customers.id, reviews.customerId))
+      .where(eq(reviews.productId, product.id))
+      .orderBy(desc(reviews.createdAt))
+      .limit(50),
+    db
+      .select({
+        rating: reviews.rating,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(eq(reviews.productId, product.id))
+      .groupBy(reviews.rating),
+  ]);
+
+  const count = counts.reduce((sum, row) => sum + Number(row.count), 0);
+  const total = counts.reduce(
+    (sum, row) => sum + Number(row.count) * row.rating,
+    0
+  );
+  const average = count === 0 ? 0 : Math.round((total / count) * 10) / 10;
+
+  return {
+    summary: {
+      average,
+      count,
+      breakdown: [5, 4, 3, 2, 1].map((rating) => ({
+        rating,
+        count: Number(counts.find((row) => row.rating === rating)?.count ?? 0),
+      })),
+    },
+    items: rows.map((row) => {
+      const parts = row.name.trim().split(/\s+/);
+      const first = parts[0] ?? "Buyer";
+      const last = parts.length > 1 ? parts[parts.length - 1] : undefined;
+      return {
+        id: row.id,
+        rating: row.rating,
+        title: row.title,
+        body: row.body,
+        author: last ? `${first} ${last[0]}.` : first,
+        verified: row.verified,
+        createdAt: row.createdAt.toISOString(),
+      };
+    }),
+  };
+}
