@@ -1,11 +1,15 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+
 import { db } from "./db/client";
 import { env } from "./env";
 
 export const BUYER_ROLE = "customer";
 
-const SIGNUP_ROLES: Record<string, string> = { seller: "owner", buyer: BUYER_ROLE };
+const SIGNUP_ROLES: Record<string, string> = {
+  seller: "owner",
+  buyer: BUYER_ROLE,
+};
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
@@ -14,10 +18,15 @@ export const auth = betterAuth({
   basePath: "/api/auth",
   trustedOrigins: [
     env.ADMIN_ORIGIN,
-    "http://localhost:5174",
-    "http://127.0.0.1:5174",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    env.BETTER_AUTH_URL,
+    ...(env.NODE_ENV === "development"
+      ? [
+          "http://localhost:5173",
+          "http://127.0.0.1:5173",
+          "http://localhost:4173",
+          "http://127.0.0.1:4173",
+        ]
+      : []),
   ],
   session: {
     expiresIn: 60 * 60 * 8,
@@ -43,8 +52,11 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (newUser) => {
-          const requested = typeof newUser.role === "string" ? newUser.role.toLowerCase() : "";
-          return { data: { ...newUser, role: SIGNUP_ROLES[requested] ?? BUYER_ROLE } };
+          const requested =
+            typeof newUser.role === "string" ? newUser.role.toLowerCase() : "";
+          return {
+            data: { ...newUser, role: SIGNUP_ROLES[requested] ?? BUYER_ROLE },
+          };
         },
       },
     },

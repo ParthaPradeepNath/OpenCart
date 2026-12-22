@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 import { AccountPage } from "@/pages/account-page";
@@ -11,9 +12,29 @@ import { PageView } from "@/pages/page-view";
 import { ProductPage } from "@/pages/product-page";
 import { ShopPage } from "@/pages/shop-page";
 
+const AdminApp = lazy(() =>
+  import("@/admin/app").then((module) => ({ default: module.AdminApp }))
+);
+
+function AdminFallback() {
+  return (
+    <div className="bg-paper text-subtle grid min-h-screen place-items-center text-[13px]">
+      Loading your store…
+    </div>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
+      <Route
+        path="/admin/*"
+        element={
+          <Suspense fallback={<AdminFallback />}>
+            <AdminApp />
+          </Suspense>
+        }
+      />
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/signup" element={<AuthPage mode="signup" />} />

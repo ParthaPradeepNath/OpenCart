@@ -12,7 +12,10 @@ import { AppRoutes } from "@/routes/app-routes";
 
 export function App() {
   const { pathname } = useLocation();
-  const bare = pathname === "/login" || pathname === "/signup";
+  const bare =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/admin");
 
   return (
     <div className="bg-paper text-ink flex min-h-screen flex-col">

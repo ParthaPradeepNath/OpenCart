@@ -4,26 +4,27 @@ OpenCart is a two-sided commerce app: a buyer-facing storefront and a seller bac
 React + Vite + Tailwind apps talking to one Fastify API over Postgres.
 
 ```
-frontend/            buyer storefront + common login (Vite + Tailwind)  :5173
-  src/pages          route pages: home, shop, product, cart, checkout, order, account
+frontend/            one Vite app: storefront (public) + dashboard (seller)  :5173
+  src/pages          storefront routes: home, shop, product, cart, checkout, order, account
   src/features       product cards, cart drawer, home hero, wishlist sync
   src/components     common (icons, brand, theme) · layout (header, footer) · ui
   src/services       api client, auth client, auth + wishlist services
   src/stores         cart and wishlist state
   src/hooks          useSession, useWishlistIds
-  src/routes         storefront route table
-  src/types          domain types      src/utils · src/constants · src/styles
-admin/               seller dashboard, mounted at /admin/ (Vite)         :5174*
-  src/pages          route pages: dashboard, products, orders, customers,
-                     discounts, finances, analytics, content, settings, assistant
-  src/features       per-domain components, query hooks and api modules
-  src/components     common · layout (shell, sidebar, topbar) · ui · charts
+  src/routes         route table; /admin/* lazy-loads the dashboard
+  src/admin          seller dashboard, mounted at /admin/ (lazy chunk)
+    src/pages        dashboard, products, orders, customers, discounts, finances,
+                     analytics, content, settings, assistant
+    src/features     per-domain components, query hooks and api modules
+    src/components   common · layout (shell, sidebar, topbar) · ui · charts
+    src/styles       dashboard theme, scoped to .admin-shell
 backend/             Fastify 5 API                                       :4000
   src/routes         admin routes + public /api/store/* catalogue & checkout
   src/controllers    request handlers      src/services  domain queries
   src/db             Drizzle schema, migrations
   src/seed.ts        deterministic demo store (120 days of orders)
 shared/              Zod contracts, domain types and money formatting
+docs/                admin-merge.md — how the dashboard moved into the storefront
 ```
 
 ## Run it
@@ -35,19 +36,20 @@ bun install
 cp backend/.env.example backend/.env.local   # fill DATABASE_URL and BETTER_AUTH_SECRET
 bun run db:migrate
 bun run seed
-bun run dev                                  # store :5173, admin :5174, api :4000
+bun run dev                                  # app :5173, api :4000
 ```
 
 Everything is served from **http://127.0.0.1:5173**:
 
 - `/` — storefront. Browse, add to bag, check out as a guest.
 - `/login` — sign in; `/signup` — create a Seller or Buyer account. Both use the same
-design, with links between them.
-- `/admin` — dashboard; sellers land here after signing in (`admin@opencart.dev / opencart1234`).
-- The admin app also runs standalone on `:5174/admin/` for isolated work; in dev the storefront
-  proxies `/admin` to it, so sellers never leave port 5173.
+  design, with links between them.
+- `/admin` — seller dashboard; the route is protected, so signing in as a seller
+  (`admin@opencart.dev / opencart1234`) lands here, while buyers stay on the storefront.
+  The dashboard is a lazy-loaded subtree of the storefront app — see
+  [docs/admin-merge.md](docs/admin-merge.md).
 
-Individual apps: `bun run dev:frontend`, `bun run dev:admin`, `bun run dev:backend`.
+Individual apps: `bun run dev:frontend`, `bun run dev:backend`.
 
 ## Storefront
 
@@ -60,26 +62,26 @@ Individual apps: `bun run dev:frontend`, `bun run dev:admin`, `bun run dev:backe
 
 ## Admin
 
-| Step | Screen |
-|---|---|
-| A0 | App shell: sidebar, top bar, command palette, theme, auth guard |
-| A1 | Dashboard: KPIs, profit, best sellers, weekday activity, repeat-rate gauge, widget drawer |
-| A2 | Products: list, create, edit, archive |
-| A3 | Orders: filters, detail, ship, refund, packing slip |
-| A4 | Customers and discount codes |
-| A5 | Finances: invoices, payments, reports with CSV |
-| A6 | Analytics, content pages, settings, help |
-| A7 | Role-aware nav, audit log, keyboard rows, dark mode |
-| A8 | AI Assistant on Gemini with SEO, sales, fraud and ads tools |
+| Step | Screen                                                                                    |
+| ---- | ----------------------------------------------------------------------------------------- |
+| A0   | App shell: sidebar, top bar, command palette, theme, auth guard                           |
+| A1   | Dashboard: KPIs, profit, best sellers, weekday activity, repeat-rate gauge, widget drawer |
+| A2   | Products: list, create, edit, archive                                                     |
+| A3   | Orders: filters, detail, ship, refund, packing slip                                       |
+| A4   | Customers and discount codes                                                              |
+| A5   | Finances: invoices, payments, reports with CSV                                            |
+| A6   | Analytics, content pages, settings, help                                                  |
+| A7   | Role-aware nav, audit log, keyboard rows, dark mode                                       |
+| A8   | AI Assistant on Gemini with SEO, sales, fraud and ads tools                               |
 
 ## Public API
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/store/catalog` | Active products with department counts (`q`, `category`, `sort`, `limit`) |
-| `GET /api/store/products/:slug` | Product detail plus related items |
-| `POST /api/store/orders` | Guest checkout: validates items, stock and discount, creates the order |
-| `GET /api/store/orders/:orderNo` | Order confirmation payload |
+| Endpoint                         | Purpose                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `GET /api/store/catalog`         | Active products with department counts (`q`, `category`, `sort`, `limit`) |
+| `GET /api/store/products/:slug`  | Product detail plus related items                                         |
+| `POST /api/store/orders`         | Guest checkout: validates items, stock and discount, creates the order    |
+| `GET /api/store/orders/:orderNo` | Order confirmation payload                                                |
 
 ## Conventions
 
