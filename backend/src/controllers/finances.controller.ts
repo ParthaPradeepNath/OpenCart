@@ -11,16 +11,14 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import {
-  categories,
   customers,
   invoices,
   orderItems,
   orders,
-  products,
   transactions,
 } from "../db/schema";
 import {
@@ -265,7 +263,7 @@ export async function getReportsSales(request: FastifyRequest) {
   };
 }
 
-export async function getFinancesSummary(request: FastifyRequest) {
+export async function getFinancesSummary(_request: FastifyRequest) {
   const [invoiceTotals] = await db
     .select({
       open: sql<number>`count(*) filter (where ${invoices.status} = 'open')::int`,
@@ -286,7 +284,7 @@ export async function getFinancesSummary(request: FastifyRequest) {
   return { invoices: invoiceTotals, payments: paymentTotals };
 }
 
-export async function getFinancesTax(request: FastifyRequest) {
+export async function getFinancesTax(_request: FastifyRequest) {
   const rows = await db
     .select({
       month: sql<string>`to_char(date_trunc('month', ${orders.createdAt}), 'YYYY-MM')`,

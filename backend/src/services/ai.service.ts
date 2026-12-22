@@ -1,40 +1,12 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
-import { z } from "zod";
 
 import { db } from "../db/client";
-import {
-  aiMessages,
-  categories,
-  customers,
-  dailyMetrics,
-  orderItems,
-  orders,
-  products,
-  user,
-} from "../db/schema";
-import {
-  aiConfig,
-  AiUnavailableError,
-  chat,
-  readAds,
-  scoreOrder,
-  writeCopy,
-} from "../lib/ai";
-import { recordAudit } from "../lib/audit";
-import { requireRole } from "../middleware/require-role";
+import { aiMessages, dailyMetrics, orders, products } from "../db/schema";
 import { buildDashboardSummary, resolveRange } from "./dashboard.service";
-import { resolveWindow } from "./finances.service";
 
 export const HOUR = 60 * 60 * 1000;
 export const RATE_LIMIT = 20;
 export const DAILY_TOKEN_CAP = 200_000;
-
-export function rows<T>(result: unknown): T[] {
-  if (Array.isArray(result)) return result as T[];
-  const value = (result as { rows?: unknown[] }).rows;
-  return Array.isArray(value) ? (value as T[]) : [];
-}
 
 export async function guardLimits(
   userId: string,

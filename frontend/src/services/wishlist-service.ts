@@ -7,15 +7,6 @@ async function readIds(response: Response): Promise<string[] | null> {
   return (body.wishlist ?? []).map((item) => item.productId);
 }
 
-export async function pullWishlist(): Promise<string[]> {
-  const ids = await readIds(
-    await fetch("/api/account/wishlist", { credentials: "include" })
-  );
-  if (!ids) return readWishlist();
-  writeWishlistIds(ids);
-  return ids;
-}
-
 export async function mergeWishlist(): Promise<string[]> {
   const ids = await readIds(
     await fetch("/api/account/wishlist/merge", {

@@ -1,10 +1,10 @@
 import { and, gte, lte, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import { dailyMetrics } from "../db/schema";
-import { rows } from "../services/analytics.service";
 import { resolveWindow } from "../services/finances.service";
+import { rows } from "../utils/sql";
 
 export async function getAnalyticsTraffic(request: FastifyRequest) {
   const { preset, from, to } = request.query as {
@@ -141,7 +141,7 @@ export async function getAnalyticsFunnel(request: FastifyRequest) {
   };
 }
 
-export async function getAnalyticsCohorts(request: FastifyRequest) {
+export async function getAnalyticsCohorts(_request: FastifyRequest) {
   const cohorts = rows<{
     cohort: string;
     customers: number;

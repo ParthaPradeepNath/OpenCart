@@ -12,5 +12,3 @@ export const appConfig = {
   orders: { pageLimit: ORDER_PAGE_LIMIT },
   shipping: { freeFrom: "free", standard: "standard", express: "express" },
 };
-
-export type AppConfig = typeof appConfig;

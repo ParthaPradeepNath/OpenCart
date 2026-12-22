@@ -1,9 +1,15 @@
 import { z } from "zod";
+
 import { env } from "../env";
 
-const MODELS = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"];
+const MODELS = [
+  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3-flash-preview",
+];
 const MODEL = MODELS[0];
-const endpoint = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const endpoint = (model: string) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 export class AiUnavailableError extends Error {
   constructor(message: string) {
@@ -24,37 +30,56 @@ type GeminiResponse = {
   error?: { message?: string };
 };
 
-async function generate({ system, prompt, maxOutputTokens = 900 }: GenerateOptions): Promise<{ text: string; tokens: number }> {
+async function generate({
+  system,
+  prompt,
+  maxOutputTokens = 900,
+}: GenerateOptions): Promise<{ text: string; tokens: number }> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new AiUnavailableError("GEMINI_API_KEY is not configured on the server");
+  if (!key)
+    throw new AiUnavailableError(
+      "GEMINI_API_KEY is not configured on the server"
+    );
 
   let lastError = "Gemini did not answer";
 
   for (const model of MODELS) {
     try {
-      const response = await fetch(`${endpoint(model)}?key=${encodeURIComponent(key)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
+      const response = await fetch(
+        `${endpoint(model)}?key=${encodeURIComponent(key)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(30_000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens,
+              responseMimeType: "application/json",
+            },
+          }),
+        }
+      );
 
       const payload = (await response.json()) as GeminiResponse;
       if (!response.ok) {
-        lastError = payload.error?.message ?? `Gemini returned ${response.status}`;
-        if (response.status === 503 || response.status === 404 || response.status === 429) continue;
+        lastError =
+          payload.error?.message ?? `Gemini returned ${response.status}`;
+        if (
+          response.status === 503 ||
+          response.status === 404 ||
+          response.status === 429
+        )
+          continue;
         throw new AiUnavailableError(lastError);
       }
 
-      const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+      const text =
+        payload.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text ?? "")
+          .join("") ?? "";
       if (!text.trim()) {
         lastError = "Gemini returned an empty answer";
         continue;
@@ -62,7 +87,8 @@ async function generate({ system, prompt, maxOutputTokens = 900 }: GenerateOptio
       return { text, tokens: payload.usageMetadata?.totalTokenCount ?? 0 };
     } catch (error) {
       if (error instanceof AiUnavailableError) throw error;
-      lastError = error instanceof Error ? error.message : "Gemini request failed";
+      lastError =
+        error instanceof Error ? error.message : "Gemini request failed";
     }
   }
 
@@ -70,11 +96,15 @@ async function generate({ system, prompt, maxOutputTokens = 900 }: GenerateOptio
 }
 
 function parseJson<T>(schema: z.ZodType<T>, text: string): T {
-  const cleaned = text.replace(/^```(?:json)?/m, "").replace(/```$/m, "").trim();
+  const cleaned = text
+    .replace(/^```(?:json)?/m, "")
+    .replace(/```$/m, "")
+    .trim();
   const candidates = [cleaned];
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
-  if (start !== -1 && end > start) candidates.push(cleaned.slice(start, end + 1));
+  if (start !== -1 && end > start)
+    candidates.push(cleaned.slice(start, end + 1));
 
   let raw: unknown;
   let parsedOk = false;
@@ -87,10 +117,15 @@ function parseJson<T>(schema: z.ZodType<T>, text: string): T {
       // try the next candidate
     }
   }
-  if (!parsedOk) throw new AiUnavailableError("The model answered in prose instead of JSON. Try again.");
+  if (!parsedOk)
+    throw new AiUnavailableError(
+      "The model answered in prose instead of JSON. Try again."
+    );
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    throw new AiUnavailableError(`The model's answer missed a field: ${parsed.error.issues[0]?.path.join(".") ?? "shape"}`);
+    throw new AiUnavailableError(
+      `The model's answer missed a field: ${parsed.error.issues[0]?.path.join(".") ?? "shape"}`
+    );
   }
   return parsed.data;
 }
@@ -102,15 +137,11 @@ const chatSchema = z.object({
   follow_up: z.string().nullable().default(null),
 });
 
-export type ChatResult = z.infer<typeof chatSchema>;
-
 const seoSchema = z.object({
   title: z.string(),
   meta_description: z.string(),
   copy: z.string(),
 });
-
-export type SeoResult = z.infer<typeof seoSchema>;
 
 const fraudSchema = z.object({
   score: z.number().min(0).max(100),
@@ -118,14 +149,14 @@ const fraudSchema = z.object({
   action: z.enum(["hold", "review", "release"]),
 });
 
-export type FraudResult = z.infer<typeof fraudSchema>;
-
 const adsSchema = z.object({
   summary: z.string(),
-  advice: z.array(z.object({ channel: z.string(), action: z.string(), why: z.string() })).max(5),
+  advice: z
+    .array(
+      z.object({ channel: z.string(), action: z.string(), why: z.string() })
+    )
+    .max(5),
 });
-
-export type AdsResult = z.infer<typeof adsSchema>;
 
 const SALES_RULES = `You are the analytics assistant inside OpenCart's seller dashboard.
 Answer only from the JSON data you are given. Never invent numbers. If the data cannot answer the question, say so in one sentence.
@@ -140,7 +171,15 @@ export async function chat(question: string, data: unknown) {
   return { result: parseJson(chatSchema, text), tokens };
 }
 
-export async function writeCopy(input: { name: string; category: string | null; description: string; tags: string[]; priceCents: number; tone: string; keywords: string[] }) {
+export async function writeCopy(input: {
+  name: string;
+  category: string | null;
+  description: string;
+  tags: string[];
+  priceCents: number;
+  tone: string;
+  keywords: string[];
+}) {
   const { text, tokens } = await generate({
     system: `You write product copy for an e-commerce seller. No customer data is provided. Reply as JSON:
 {"title": string (<=70 chars), "meta_description": string (<=160 chars), "copy": string (<=120 words, plain text, no markdown headings)}.`,
@@ -186,4 +225,7 @@ Reply as JSON: {"summary": string (<=60 words), "advice": [{"channel": string, "
   return { result: parseJson(adsSchema, text), tokens };
 }
 
-export const aiConfig = { model: MODEL, keyConfigured: Boolean(env.GEMINI_API_KEY) };
+export const aiConfig = {
+  model: MODEL,
+  keyConfigured: Boolean(env.GEMINI_API_KEY),
+};

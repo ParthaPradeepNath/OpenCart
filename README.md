@@ -20,6 +20,7 @@ admin/               seller dashboard, mounted at /admin/ (Vite)         :5174*
   src/components     common · layout (shell, sidebar, topbar) · ui · charts
 backend/             Fastify 5 API                                       :4000
   src/routes         admin routes + public /api/store/* catalogue & checkout
+  src/controllers    request handlers      src/services  domain queries
   src/db             Drizzle schema, migrations
   src/seed.ts        deterministic demo store (120 days of orders)
 shared/              Zod contracts, domain types and money formatting

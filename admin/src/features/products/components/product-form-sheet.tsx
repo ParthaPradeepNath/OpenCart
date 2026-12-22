@@ -23,7 +23,6 @@ import {
   useProduct,
   useUpdateProduct,
 } from "@/features/products/api";
-import { cn } from "@/utils/cn";
 
 const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

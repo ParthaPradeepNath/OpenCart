@@ -2,16 +2,11 @@ import {
   type CheckoutResult,
   checkoutSchema,
   type CouponCheck,
-  EXPRESS_SHIPPING_CENTS,
   formatCents,
   PAYMENT_METHODS,
   type PaymentMethod,
-  type ShippingMethod,
   type StoreCategory,
-  type StoreOrderView,
-  type StoreProduct,
 } from "@opencart/shared";
-import { fromNodeHeaders } from "better-auth/node";
 import {
   and,
   asc,
@@ -24,23 +19,19 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
-import { auth } from "../auth";
 import { db } from "../db/client";
 import {
   categories,
   contentPages,
   customers,
   discounts,
-  invoices,
   orderEvents,
   orderItems,
   orders,
   products,
 } from "../db/schema";
-import { env } from "../env";
 import {
   evaluateCoupon,
   nextOrderNo,
@@ -567,7 +558,7 @@ export async function getStoreOrdersOrderNo(
   return view;
 }
 
-export async function getStorePages(request: FastifyRequest) {
+export async function getStorePages(_request: FastifyRequest) {
   const rows = await db
     .select({ title: contentPages.title, slug: contentPages.slug })
     .from(contentPages)

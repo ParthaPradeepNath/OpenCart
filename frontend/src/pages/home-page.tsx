@@ -8,7 +8,7 @@ import { BorderBeam } from "border-beam";
 import { ArrowRight, HeartOutline, Sparkle } from "@/components/common/icons";
 import { useTheme } from "@/components/common/theme-provider";
 import { HeroShowcase } from "@/features/home/components/hero-showcase";
-import { ProductArt, toneFor } from "@/features/product/components/product-art";
+import { toneFor } from "@/features/product/components/product-art";
 import { ProductCard } from "@/features/product/components/product-card";
 import { useWishlistIds } from "@/hooks/use-wishlist";
 import { api } from "@/services/api-client";

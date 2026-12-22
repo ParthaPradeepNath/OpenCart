@@ -79,34 +79,6 @@ const IMAGES: Record<string, string> = {
   "smart-glasses-lite": unsplash("1511499767150-a48a237f0083"),
 };
 
-const CATEGORY_COVERS: Record<string, string> = {
-  audio: unsplash("1505740420928-5e560c06d30e", { width: 800, height: 600 }),
-  wearables: unsplash("1523275335684-37898b6baf30", {
-    width: 800,
-    height: 600,
-  }),
-  "phones-tablets": unsplash("1511707171634-5f897ff02aa9", {
-    width: 800,
-    height: 600,
-  }),
-  computing: unsplash("1496181133206-80ce9b88a853", {
-    width: 800,
-    height: 600,
-  }),
-  gaming: unsplash("1606144042614-b2417e99c4e3", { width: 800, height: 600 }),
-  "home-living": unsplash("1507473885765-e6ed057f782c", {
-    width: 800,
-    height: 600,
-  }),
-};
-
 export function productImage(slug: string) {
   return IMAGES[slug] ?? null;
 }
-
-export function categoryCover(slug: string) {
-  return CATEGORY_COVERS[slug] ?? null;
-}
-
-export const productImages = IMAGES;
-export const categoryCovers = CATEGORY_COVERS;

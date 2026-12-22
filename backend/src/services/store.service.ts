@@ -1,30 +1,13 @@
 import {
-  type CheckoutResult,
-  checkoutSchema,
-  type CouponCheck,
   EXPRESS_SHIPPING_CENTS,
-  formatCents,
-  PAYMENT_METHODS,
   type PaymentMethod,
   type ShippingMethod,
-  type StoreCategory,
   type StoreOrderView,
   type StoreProduct,
 } from "@opencart/shared";
 import { fromNodeHeaders } from "better-auth/node";
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  ilike,
-  inArray,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import { asc, eq, sql } from "drizzle-orm";
+import type { FastifyRequest } from "fastify";
 
 import { auth } from "../auth";
 import {
@@ -34,7 +17,6 @@ import {
 import { db } from "../db/client";
 import {
   categories,
-  contentPages,
   customers,
   discounts,
   invoices,
@@ -43,12 +25,7 @@ import {
   orders,
   products,
 } from "../db/schema";
-import {
-  matchesOrderToken,
-  normalizeOrderNo,
-  publicOrderNo,
-  signOrderToken,
-} from "../utils/order-number";
+import { matchesOrderToken } from "../utils/order-number";
 
 export const productColumns = {
   id: products.id,

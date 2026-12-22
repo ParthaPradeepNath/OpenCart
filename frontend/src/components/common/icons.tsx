@@ -33,7 +33,6 @@ export { Sparkle } from "@keyline-icons/react/duotone/icons/sparkle";
 export { SunMedium as Sun } from "@keyline-icons/react/duotone/icons/sun-medium";
 export { CircleMoon as Moon } from "@keyline-icons/react/duotone/icons/circle-moon";
 export { Sparkles } from "@keyline-icons/react/duotone/icons/sparkles";
-export { Quote } from "@keyline-icons/react/duotone/icons/quote";
 export { MapPin } from "@keyline-icons/react/duotone/icons/map-pin";
 export { CreditCard } from "@keyline-icons/react/duotone/icons/credit-card";
 export { Banknote } from "@keyline-icons/react/duotone/icons/banknote";

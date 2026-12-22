@@ -1,7 +1,6 @@
 import { CUSTOMER_SEGMENTS, pageOf, paginationSchema } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { z } from "zod";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import { customers, orders } from "../db/schema";

@@ -1,16 +1,5 @@
-import type {
-  BestSeller,
-  DashboardSummary,
-  DateRange,
-  Kpi,
-  ProfitPoint,
-  WeekdayActivity,
-} from "@opencart/shared";
-import { and, gte, lte, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyRequest } from "fastify";
 
-import { db } from "../db/client";
-import { customers, dailyMetrics } from "../db/schema";
 import {
   buildDashboardSummary,
   resolveRange,

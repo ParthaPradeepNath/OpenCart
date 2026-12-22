@@ -1,26 +1,14 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { and, eq } from "drizzle-orm";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
-import {
-  categories,
-  customers,
-  orderItems,
-  orders,
-  products,
-  user,
-  wishlistItems,
-} from "../db/schema";
+import { customers, products, user, wishlistItems } from "../db/schema";
 import {
   ensureCustomer,
   loadAccount,
   wishlistFor,
 } from "../services/account.service";
-import {
-  profileUpdateSchema,
-  wishlistItemSchema,
-  wishlistMergeSchema,
-} from "../validators/account";
+import { wishlistItemSchema, wishlistMergeSchema } from "../validators/account";
 
 export async function getAccount(request: FastifyRequest, reply: FastifyReply) {
   const sessionUser = request.sessionUser;
@@ -159,13 +147,11 @@ export async function postAccountWishlist(
 
   const parsed = wishlistItemSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return reply
-      .code(422)
-      .send({
-        error: {
-          message: parsed.error.issues[0]?.message ?? "Pick a product to save",
-        },
-      });
+    return reply.code(422).send({
+      error: {
+        message: parsed.error.issues[0]?.message ?? "Pick a product to save",
+      },
+    });
   }
   const productId = parsed.data.productId;
 

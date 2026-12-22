@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import type { StoreProductDetail } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
@@ -56,7 +56,6 @@ const DETAILS = [
 
 export function ProductPage() {
   const { slug = "" } = useParams();
-  const navigate = useNavigate();
   const { add, openBag } = useCart();
   const [qty, setQty] = useState(1);
   const [shippingMethod, setShippingMethod] = useState(readShipping);
@@ -148,11 +147,6 @@ export function ProductPage() {
   const addToBag = () => {
     add(line, qty);
     openBag();
-  };
-
-  const buyNow = () => {
-    add(line, qty);
-    navigate("/checkout");
   };
 
   return (

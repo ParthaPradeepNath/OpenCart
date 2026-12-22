@@ -1,6 +1,5 @@
 import { and, desc, eq, ilike, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { z } from "zod";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import { contentPages } from "../db/schema";
@@ -152,7 +151,7 @@ export async function deleteContentId(
   return { ok: true };
 }
 
-export async function getContentCounts(request: FastifyRequest) {
+export async function getContentCounts(_request: FastifyRequest) {
   const rows = await db
     .select({ status: contentPages.status, count: sql<number>`count(*)::int` })
     .from(contentPages)

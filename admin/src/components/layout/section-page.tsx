@@ -26,6 +26,9 @@ export function SectionPage({
           <h1 className="text-[22px] font-semibold tracking-[-0.02em]">
             {title}
           </h1>
+          <p className="text-muted-foreground mt-1 text-[13px]">
+            {description}
+          </p>
         </div>
         <span className="border-border bg-surface text-muted-foreground rounded-md border px-2 py-1 text-[11px] font-medium">
           Build step {step}

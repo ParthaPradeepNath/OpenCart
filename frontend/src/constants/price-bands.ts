@@ -24,5 +24,3 @@ export const PRICE_BANDS = [
     maxPriceCents: undefined,
   },
 ] as const;
-
-export type PriceBand = (typeof PRICE_BANDS)[number];

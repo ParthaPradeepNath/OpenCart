@@ -1,7 +1,6 @@
 import { pageOf, paginationSchema } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { z } from "zod";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import { discounts } from "../db/schema";
@@ -140,7 +139,7 @@ export async function deleteDiscountsId(
   return { ok: true };
 }
 
-export async function getDiscountsSummary(request: FastifyRequest) {
+export async function getDiscountsSummary(_request: FastifyRequest) {
   const rows = await db.select().from(discounts);
   const decorated = rows.map((row) => statusOf(row));
   return {
@@ -151,7 +150,7 @@ export async function getDiscountsSummary(request: FastifyRequest) {
   };
 }
 
-export async function getDiscountsAvailable(request: FastifyRequest) {
+export async function getDiscountsAvailable(_request: FastifyRequest) {
   const now = new Date();
   const rows = await db
     .select({

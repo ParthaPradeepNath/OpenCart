@@ -97,7 +97,6 @@ export function AnalyticsPage() {
     const channels = (data?.channels ?? []).filter(
       (channel) => channel.revenue > 0
     );
-    const total = channels.reduce((sum, channel) => sum + channel.revenue, 0);
     const rows = channels.map((channel, index) => ({
       channel: `ch-${index}`,
       label: channelLabel(channel.name),

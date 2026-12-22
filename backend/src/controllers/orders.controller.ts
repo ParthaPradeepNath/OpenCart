@@ -1,13 +1,6 @@
-import {
-  canTransition,
-  ORDER_STATUSES,
-  orderListQuerySchema,
-  type OrderStatus,
-  pageOf,
-} from "@opencart/shared";
+import { canTransition, orderListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { z } from "zod";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
 import {
@@ -76,7 +69,7 @@ export async function getOrders(request: FastifyRequest) {
   return pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize);
 }
 
-export async function getOrdersOpenCount(request: FastifyRequest) {
+export async function getOrdersOpenCount(_request: FastifyRequest) {
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(orders)

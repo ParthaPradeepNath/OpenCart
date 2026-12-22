@@ -1,21 +1,5 @@
-import { pageOf, paginationSchema } from "@opencart/shared";
-import { desc, eq, sql } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
-import { z } from "zod";
-
 import { db } from "../db/client";
-import {
-  auditLog,
-  customers,
-  discounts,
-  invoices,
-  orders,
-  products,
-  storeSettings,
-  user,
-} from "../db/schema";
-import { recordAudit } from "../lib/audit";
-import { requireRole } from "../middleware/require-role";
+import { storeSettings } from "../db/schema";
 
 export const DEFAULT_SETTINGS = {
   store: {

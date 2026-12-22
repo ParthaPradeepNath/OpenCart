@@ -151,15 +151,6 @@ export function SheetTitle({ className, ...props }: ComponentProps<"h2">) {
   );
 }
 
-export function SheetDescription({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("text-muted-foreground mt-1 text-[12.5px]", className)}
-      {...props}
-    />
-  );
-}
-
 export function SheetBody({ className, ...props }: ComponentProps<"div">) {
   return (
     <div

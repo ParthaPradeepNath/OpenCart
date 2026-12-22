@@ -13,7 +13,7 @@ import {
   Users,
   Wallet,
 } from "@/components/common/icons";
-import type { NavItem, NavRole } from "@/types/navigation";
+import type { NavItem } from "@/types/navigation";
 
 export const NAV: NavItem[] = [
   { label: "Dashboard", to: "/", icon: House },

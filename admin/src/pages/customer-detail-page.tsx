@@ -62,7 +62,7 @@ function StatTile({
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: customer, isLoading, isError, refetch } = useCustomer(id);
+  const { data: customer, isLoading, isError } = useCustomer(id);
   const update = useUpdateCustomer(id ?? "");
   const anonymise = useAnonymiseCustomer(id ?? "");
   const [tagDraft, setTagDraft] = useState("");

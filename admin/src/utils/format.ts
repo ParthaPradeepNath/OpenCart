@@ -10,10 +10,6 @@ export function formatCompact(value: number): string {
   return formatNumber(value);
 }
 
-export function formatPercent(value: number, digits = 1): string {
-  return `${value > 0 ? "+" : ""}${value.toFixed(digits)}%`;
-}
-
 export function formatDate(
   value: string | Date,
   opts: Intl.DateTimeFormatOptions = {}
@@ -43,10 +39,6 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");
-}
-
-export function isoDay(date: Date): string {
-  return date.toISOString().slice(0, 10);
 }
 
 /** Parse a YYYY-MM-DD calendar day as a local date at noon, avoiding UTC day shifts. */
@@ -86,11 +78,4 @@ export function formatIsoDay(
     year: "numeric",
     ...opts,
   });
-}
-
-export function daysAgo(days: number): Date {
-  const date = new Date();
-  date.setUTCHours(0, 0, 0, 0);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date;
 }

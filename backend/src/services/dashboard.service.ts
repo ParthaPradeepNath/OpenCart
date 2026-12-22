@@ -7,7 +7,6 @@ import type {
   WeekdayActivity,
 } from "@opencart/shared";
 import { and, gte, lte, sql } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
 
 import { db } from "../db/client";
 import { customers, dailyMetrics } from "../db/schema";

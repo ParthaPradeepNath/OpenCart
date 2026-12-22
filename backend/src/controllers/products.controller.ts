@@ -5,11 +5,10 @@ import {
   productListQuerySchema,
 } from "@opencart/shared";
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { db } from "../db/client";
-import { categories, orderItems, products } from "../db/schema";
+import { categories, products } from "../db/schema";
 import { recordAudit } from "../lib/audit";
 import { requireRole } from "../middleware/require-role";
 import { orderItemAlias, SORT_COLUMNS } from "../services/products.service";
@@ -85,7 +84,7 @@ export async function getProductsId(
   return product;
 }
 
-export async function getCategories(request: FastifyRequest) {
+export async function getCategories(_request: FastifyRequest) {
   const rows = await db.select().from(categories).orderBy(asc(categories.name));
   return { items: rows };
 }

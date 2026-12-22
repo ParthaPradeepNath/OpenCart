@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { db } from "../db/client";
@@ -7,11 +7,9 @@ import {
   aiMessages,
   categories,
   customers,
-  dailyMetrics,
   orderItems,
   orders,
   products,
-  user,
 } from "../db/schema";
 import {
   aiConfig,
@@ -26,14 +24,10 @@ import { requireRole } from "../middleware/require-role";
 import {
   DAILY_TOKEN_CAP,
   guardLimits,
-  rows,
   storeContext,
 } from "../services/ai.service";
-import {
-  buildDashboardSummary,
-  resolveRange,
-} from "../services/dashboard.service";
 import { resolveWindow } from "../services/finances.service";
+import { rows } from "../utils/sql";
 
 export async function getAiStatus() {
   return { configured: aiConfig.keyConfigured, model: aiConfig.model };
@@ -316,7 +310,7 @@ export async function getAiHistory(request: FastifyRequest) {
   return { items };
 }
 
-export async function getAiUsage(request: FastifyRequest) {
+export async function getAiUsage(_request: FastifyRequest) {
   const startOfDay = new Date();
   startOfDay.setUTCHours(0, 0, 0, 0);
   const [row] = await db

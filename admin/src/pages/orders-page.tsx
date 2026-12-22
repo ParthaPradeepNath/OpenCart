@@ -24,7 +24,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOrders } from "@/features/orders/api";
-import { cn } from "@/utils/cn";
 import { formatDate } from "@/utils/format";
 
 const PAGE_SIZE = 15;

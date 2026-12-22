@@ -9,6 +9,3 @@ export const CATEGORY_COVERS: Record<string, string> = {
   gaming: unsplash("1606144042614-b2417e99c4e3"),
   "home-living": unsplash("1507473885765-e6ed057f782c"),
 };
-
-export const WORKSPACE_SHOT = unsplash("1497366811353-6870744d04b2");
-export const LIVING_SHOT = unsplash("1507473885765-e6ed057f782c");

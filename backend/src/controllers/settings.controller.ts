@@ -1,6 +1,6 @@
 import { pageOf, paginationSchema } from "@opencart/shared";
 import { desc, eq, sql } from "drizzle-orm";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { db } from "../db/client";
@@ -24,7 +24,7 @@ import {
   taxesSchema,
 } from "../validators/settings";
 
-export async function getSettings(request: FastifyRequest) {
+export async function getSettings(_request: FastifyRequest) {
   const settings = await readSettings();
   return settings;
 }
@@ -84,7 +84,7 @@ export async function patchSettings(
   return readSettings();
 }
 
-export async function getTeam(request: FastifyRequest) {
+export async function getTeam(_request: FastifyRequest) {
   const rows = await db
     .select({
       id: user.id,

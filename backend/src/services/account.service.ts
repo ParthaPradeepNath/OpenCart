@@ -1,5 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import type { FastifyInstance } from "fastify";
+import { desc, eq, sql } from "drizzle-orm";
 
 import { db } from "../db/client";
 import {
@@ -8,7 +7,6 @@ import {
   orderItems,
   orders,
   products,
-  user,
   wishlistItems,
 } from "../db/schema";
 
