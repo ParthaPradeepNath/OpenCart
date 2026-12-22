@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { StoreProduct } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { Star, Tag } from "@/components/common/icons";
 import { ProductArt } from "@/features/product/components/product-art";

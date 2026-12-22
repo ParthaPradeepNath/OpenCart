@@ -6,7 +6,7 @@ import type { StoreProductDetail } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   ArrowRight,

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { Discount, DiscountStatus, DiscountType } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   BadgePercent,

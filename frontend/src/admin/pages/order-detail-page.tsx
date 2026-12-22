@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { formatCents, ORDER_STATUS_LABEL } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { ArrowLeft, CreditCard, Truck, Users } from "@/admin/components/common/icons";
 import { Avatar } from "@/admin/components/ui/avatar";

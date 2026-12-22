@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { BrandMark } from "@/components/common/brand";
 import {

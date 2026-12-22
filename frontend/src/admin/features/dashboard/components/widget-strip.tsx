@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 
 import type { DashboardSummary } from "@opencart/shared";
 import { AnimatePresence, motion } from "motion/react";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { GripVertical, X } from "@/admin/components/common/icons";
 import { useUiStore } from "@/admin/stores/ui-store";

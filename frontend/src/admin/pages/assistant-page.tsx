@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   ChartPie,

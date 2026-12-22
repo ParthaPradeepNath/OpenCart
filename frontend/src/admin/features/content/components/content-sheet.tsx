@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 
 import { Button } from "@/admin/components/ui/button";

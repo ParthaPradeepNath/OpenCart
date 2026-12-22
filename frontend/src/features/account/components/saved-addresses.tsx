@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { AddressInput, SavedAddress } from "@opencart/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";

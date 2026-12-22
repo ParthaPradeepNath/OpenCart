@@ -8,7 +8,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { AnimatePresence, motion } from "motion/react";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { Check, GripVertical, X } from "@/admin/components/common/icons";
 import { Badge } from "@/admin/components/ui/badge";

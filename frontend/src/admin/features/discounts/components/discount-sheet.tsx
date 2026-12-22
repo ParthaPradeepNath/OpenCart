@@ -4,7 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Discount, DiscountScope, DiscountType } from "@opencart/shared";
 import { DISCOUNT_SCOPES, formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 
 import { Badge } from "@/admin/components/ui/badge";

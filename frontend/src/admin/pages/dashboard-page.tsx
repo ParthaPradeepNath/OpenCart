@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import type { DashboardSummary } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   ChevronDown,

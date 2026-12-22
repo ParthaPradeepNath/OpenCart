@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { motion } from "motion/react";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { GripVertical } from "@/admin/components/common/icons";
 import { useUiStore } from "@/admin/stores/ui-store";

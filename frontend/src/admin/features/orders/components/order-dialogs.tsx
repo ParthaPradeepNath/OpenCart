@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { OrderDetail } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { Button } from "@/admin/components/ui/button";
 import {

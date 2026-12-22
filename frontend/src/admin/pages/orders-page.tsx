@@ -7,7 +7,7 @@ import {
   ORDER_STATUS_LABEL,
   ORDER_STATUSES,
 } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   ChevronLeft,

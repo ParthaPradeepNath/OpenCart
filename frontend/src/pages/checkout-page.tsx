@@ -10,7 +10,7 @@ import type {
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   Banknote,

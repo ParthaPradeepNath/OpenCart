@@ -8,7 +8,7 @@ import {
   formatCompactCents,
   formatCompactMoney,
 } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   areaChartOption,

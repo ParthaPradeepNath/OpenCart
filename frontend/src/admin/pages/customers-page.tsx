@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import type { CustomerSegment } from "@opencart/shared";
 import { CUSTOMER_SEGMENT_LABEL, formatCents } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import {
   ChevronLeft,

@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ProductInput, ProductStatus } from "@opencart/shared";
 import { centsFromInput, centsToInput } from "@opencart/shared";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 import { z } from "zod";
 
 import { Button } from "@/admin/components/ui/button";

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { ProductReviews as ProductReviewsPayload } from "@opencart/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { Stars } from "@/features/product/components/product-art";
 import { useSession } from "@/hooks/use-session";

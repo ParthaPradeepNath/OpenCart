@@ -1,7 +1,7 @@
 import type { StoreOrderView } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";

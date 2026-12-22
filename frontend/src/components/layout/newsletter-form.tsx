@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";

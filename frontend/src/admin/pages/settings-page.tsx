@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "notch-toast";
+import { toast } from "@/lib/toast";
 
 import { Download, Globe, Store, Users } from "@/admin/components/common/icons";
 import { Badge } from "@/admin/components/ui/badge";
