@@ -13,7 +13,13 @@
     "dev:backend": "bun run --filter @opencart/api dev",
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun run --filter '*' test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --project shared --project backend --project frontend",
+    "test:integration": "vitest run --project backend-integration",
+    "test:coverage": "vitest run --coverage",
+    "db:test:up": "docker compose -f compose.test.yaml up -d --wait",
+    "db:test:down": "docker compose -f compose.test.yaml down -v",
     "lint": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
@@ -23,8 +29,10 @@
   },
   "devDependencies": {
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "prettier": "^3.9.9",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

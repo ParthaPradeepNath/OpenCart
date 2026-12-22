@@ -51,6 +51,31 @@ Everything is served from **http://127.0.0.1:5173**:
 
 Individual apps: `bun run dev:frontend`, `bun run dev:backend`.
 
+## Test
+
+Vitest runs four projects: `shared` and `backend` unit tests, `frontend` component tests in
+jsdom, and `backend-integration`, which drives the real Fastify app against Postgres.
+
+```bash
+bun run db:test:up        # Postgres 16 on :5433 (Docker)
+bun run test              # all projects
+bun run test:unit         # unit + component tests, no database needed
+bun run test:integration  # routes through app.inject() against Postgres
+bun run test:watch
+bun run test:coverage
+bun run db:test:down      # remove the test database
+```
+
+Integration tests read `TEST_DATABASE_URL` (default
+`postgresql://opencart:opencart@127.0.0.1:5433/opencart_test`), apply migrations once per run and
+truncate between tests. Point it at any disposable Postgres in CI.
+
+- Unit tests sit beside the code they cover (`money.test.ts` next to `money.ts`).
+- Backend integration tests live in `backend/test/integration`; fixtures and auth helpers in
+  `backend/test/helpers`.
+- Component tests render with the providers a screen needs (Testing Library) and stub `fetch`
+  where a service is involved.
+
 ## Storefront
 
 - Landing page with an editorial hero, department tiles, the trending edit, brand story and newsletter.

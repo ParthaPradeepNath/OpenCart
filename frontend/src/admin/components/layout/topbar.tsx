@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
-import { useTheme } from "@/components/common/theme-provider";
 import {
-  Bell,
   LogOut,
   Moon,
   PanelLeft,
@@ -22,34 +20,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/admin/components/ui/dropdown";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/admin/components/ui/popover";
-import { type AdminUser, signOut, useSession } from "@/services/auth-client";
 import { useUiStore } from "@/admin/stores/ui-store";
+import { useTheme } from "@/components/common/theme-provider";
+import { type AdminUser, signOut, useSession } from "@/services/auth-client";
 import { cn } from "@/utils/cn";
 
 import { CommandPalette } from "./command-palette";
-
-const NOTIFICATIONS = [
-  {
-    title: "New order #10564",
-    body: "2 items · ₹284 · online store",
-    time: "4m",
-  },
-  {
-    title: "Low stock: Studio Reference Over-Ear Monitors",
-    body: "6 units left, threshold 12",
-    time: "22m",
-  },
-  {
-    title: "Refund requested on #10481",
-    body: "Customer says the parcel arrived damaged",
-    time: "1h",
-  },
-];
+import { NotificationsPopover } from "./notifications-popover";
 
 export function Topbar() {
   const { data } = useSession();
@@ -123,54 +100,7 @@ export function Topbar() {
           {isDark ? <Sun /> : <Moon />}
         </Button>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              aria-label="Notifications"
-            >
-              <Bell />
-              <span className="bg-primary ring-surface absolute top-2 right-2 size-1.5 rounded-full ring-2" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[336px] p-0">
-            <div className="border-border flex items-center justify-between border-b px-4 py-3">
-              <p className="text-[13.5px] font-semibold">Notifications</p>
-              <span className="bg-primary-soft text-primary rounded-[12px] px-1.5 py-0.5 text-[11px] font-semibold">
-                3 new
-              </span>
-            </div>
-            <div className="divide-border divide-y">
-              {NOTIFICATIONS.map((item) => (
-                <div
-                  key={item.title}
-                  className="hover:bg-surface-hover flex gap-3 px-4 py-3 transition-colors"
-                >
-                  <span className="bg-primary mt-1.5 size-1.5 shrink-0 rounded-full" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-medium">
-                      {item.title}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-[11.5px] leading-relaxed">
-                      {item.body}
-                    </p>
-                  </div>
-                  <span className="text-subtle-foreground text-[11px]">
-                    {item.time}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <Link
-              to="/admin/orders"
-              className="border-border text-primary hover:bg-surface-hover block border-t py-2.5 text-center text-[12.5px] font-medium"
-            >
-              View all activity
-            </Link>
-          </PopoverContent>
-        </Popover>
+        <NotificationsPopover />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

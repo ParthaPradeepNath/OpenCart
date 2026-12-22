@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: opencart-test-db
+    environment:
+      POSTGRES_USER: opencart
+      POSTGRES_PASSWORD: opencart
+      POSTGRES_DB: opencart_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opencart -d opencart_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

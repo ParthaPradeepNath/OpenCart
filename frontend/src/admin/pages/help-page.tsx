@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "notch-toast";
 
 import {
+  Check,
   CircleCheck,
   CircleQuestion,
   Copy,
@@ -56,6 +58,15 @@ const ARTICLES = [
 
 export function HelpPage() {
   const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const resetCopied = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resetCopied.current) window.clearTimeout(resetCopied.current);
+    },
+    []
+  );
   const [message, setMessage] = useState("");
   const health = useQuery({
     queryKey: ["health"],
@@ -85,8 +96,16 @@ export function HelpPage() {
         : "light",
       capturedAt: new Date().toISOString(),
     };
-    await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(diagnostics, null, 2));
+    } catch {
+      toast.error("Couldn't copy diagnostics. Try again.");
+      return;
+    }
     toast.success("Diagnostics copied");
+    setCopied(true);
+    if (resetCopied.current) window.clearTimeout(resetCopied.current);
+    resetCopied.current = window.setTimeout(() => setCopied(false), 1800);
   };
 
   return (
@@ -161,7 +180,7 @@ export function HelpPage() {
               className="mt-3 h-8 gap-1.5"
               onClick={() => void copyDiagnostics()}
             >
-              <Copy className="size-3.5" />
+              <CopySwap copied={copied} />
               Copy diagnostics
             </Button>
           </Card>
@@ -207,5 +226,36 @@ export function HelpPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function CopySwap({ copied }: { copied: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const hidden = reduceMotion
+    ? { opacity: 0 }
+    : { opacity: 0, scale: 0.25, filter: "blur(4px)" };
+  const shown = reduceMotion
+    ? { opacity: 1 }
+    : { opacity: 1, scale: 1, filter: "blur(0px)" };
+
+  return (
+    <span className="grid size-3.5 place-items-center">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          key={copied ? "check" : "copy"}
+          className="inline-flex [grid-area:1/1]"
+          initial={hidden}
+          animate={shown}
+          exit={hidden}
+          transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+        >
+          {copied ? (
+            <Check className="text-success size-3.5" />
+          ) : (
+            <Copy className="size-3.5" />
+          )}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 }
