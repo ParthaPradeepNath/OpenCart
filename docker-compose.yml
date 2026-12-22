@@ -1,0 +1,73 @@
+name: opencart
+
+x-api: &api
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment:
+    NODE_ENV: production
+    DATABASE_URL: postgresql://opencart:${POSTGRES_PASSWORD:-opencart}@db:5432/opencart
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+    BETTER_AUTH_URL: ${APP_ORIGIN:-http://localhost:8080}
+    ADMIN_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    HOST: 0.0.0.0
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: opencart
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opencart}
+      POSTGRES_DB: opencart
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opencart -d opencart"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *api
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:4000/api/health > /dev/null || exit 1",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+  seed:
+    <<: *api
+    profiles: ["tools"]
+    command: ["bun", "src/seed.ts"]
+    restart: "no"
+
+volumes:
+  db-data:

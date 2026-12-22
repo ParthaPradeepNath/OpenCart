@@ -66,7 +66,9 @@ export const auth = betterAuth({
     defaultCookieAttributes: {
       sameSite: "lax",
       httpOnly: true,
-      secure: env.NODE_ENV === "production",
+      secure: env.COOKIE_SECURE
+        ? env.COOKIE_SECURE === "true"
+        : env.NODE_ENV === "production",
     },
   },
 });

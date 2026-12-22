@@ -25,11 +25,15 @@ backend/             Fastify 5 API                                       :4000
   src/seed.ts        deterministic demo store (120 days of orders)
 shared/              Zod contracts, domain types and money formatting
 docs/                admin-merge.md — how the dashboard moved into the storefront
+docker-compose.yml   production stack: web (nginx) + api (Fastify) + db (Postgres)
+backend/Dockerfile   API image — applies migrations, then starts the server
+frontend/Dockerfile  builds the SPA and serves it from nginx
 ```
 
-## Run it
+## Run it locally
 
-Requires Bun and a Postgres database (Neon works).
+Requires Bun and a Postgres database (Neon works). Prefer containers? Skip to
+[Run it with Docker](#run-it-with-docker).
 
 ```bash
 bun install
@@ -51,13 +55,46 @@ Everything is served from **http://127.0.0.1:5173**:
 
 Individual apps: `bun run dev:frontend`, `bun run dev:backend`.
 
+## Run it with Docker
+
+One compose file builds the SPA, the API and a Postgres database, with migrations applied on startup.
+
+```bash
+cp .env.docker.example .env     # set BETTER_AUTH_SECRET
+docker compose up --build       # app on http://localhost:8080
+docker compose run --rm seed    # optional demo store, 120 days of orders
+```
+
+- `web` serves the built SPA from nginx and proxies `/api/*` to `api`, so the browser only ever
+  talks to a single origin.
+- `api` waits for the database, runs the Drizzle migrations, then starts Fastify on port 4000
+  (internal only, reachable through the proxy).
+- `db` is Postgres 16 on a named volume: `docker compose down` keeps data, `docker compose down -v`
+  wipes it.
+- `seed` runs behind the `tools` profile and creates the demo catalogue plus
+  `admin@opencart.dev / opencart1234`.
+
+Everything is configured through `.env` (gitignored):
+
+| Variable             | Purpose                                                     |
+| -------------------- | ----------------------------------------------------------- |
+| `APP_ORIGIN`         | Public URL the browser uses; must match the port you expose |
+| `WEB_PORT`           | Host port mapped to nginx (default `8080`)                  |
+| `POSTGRES_PASSWORD`  | Password for the bundled database                           |
+| `BETTER_AUTH_SECRET` | Session signing key — `openssl rand -base64 32`             |
+| `COOKIE_SECURE`      | `true` behind HTTPS; `false` keeps cookies on http demos    |
+| `GEMINI_API_KEY`     | Optional; enables the dashboard AI assistant                |
+
+Handy commands: `docker compose logs -f api`, `docker compose exec api sh`,
+`docker compose exec db psql -U opencart`, `docker compose build api` after backend changes.
+
 ## Test
 
 Vitest runs four projects: `shared` and `backend` unit tests, `frontend` component tests in
 jsdom, and `backend-integration`, which drives the real Fastify app against Postgres.
 
 ```bash
-bun run db:test:up        # Postgres 16 on :5433 (Docker)
+bun run db:test:up        # Postgres 16 on :5433 (compose.test.yaml)
 bun run test              # all projects
 bun run test:unit         # unit + component tests, no database needed
 bun run test:integration  # routes through app.inject() against Postgres

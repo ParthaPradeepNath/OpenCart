@@ -12,6 +12,7 @@
     "test:integration": "cd .. && vitest run --project backend-integration",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "bun src/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "seed": "bun src/seed.ts"
   },
