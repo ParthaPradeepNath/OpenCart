@@ -45,3 +45,59 @@ export async function readSettings(): Promise<SettingsShape> {
     taxes: (stored.taxes as SettingsShape["taxes"]) ?? DEFAULT_SETTINGS.taxes,
   };
 }
+
+const EU_COUNTRIES = new Set([
+  "Austria",
+  "Belgium",
+  "Bulgaria",
+  "Croatia",
+  "Cyprus",
+  "Czechia",
+  "Denmark",
+  "Estonia",
+  "Finland",
+  "France",
+  "Germany",
+  "Greece",
+  "Hungary",
+  "Ireland",
+  "Italy",
+  "Latvia",
+  "Lithuania",
+  "Luxembourg",
+  "Malta",
+  "Netherlands",
+  "Poland",
+  "Portugal",
+  "Romania",
+  "Slovakia",
+  "Slovenia",
+  "Spain",
+  "Sweden",
+]);
+
+export function taxRegionFor(country?: string | null) {
+  const name = (country ?? "").trim();
+  if (!name) return null;
+  if (/^(in|ind|india)$/i.test(name)) return "India";
+  if (/^(us|usa|united states|united states of america)$/i.test(name))
+    return "United States";
+  if (/^(eu|european union)$/i.test(name) || EU_COUNTRIES.has(name))
+    return "European Union";
+  return null;
+}
+
+export function taxRateFor(
+  taxes: SettingsShape["taxes"],
+  country?: string | null
+) {
+  const region = taxRegionFor(country);
+  if (!region) return 0;
+  const rate = taxes.find((entry) => entry.region === region)?.rate ?? 0;
+  return Number.isFinite(rate) && rate > 0 ? rate : 0;
+}
+
+export function taxCentsFor(taxableCents: number, ratePercent: number) {
+  if (taxableCents <= 0 || ratePercent <= 0) return 0;
+  return Math.round((taxableCents * ratePercent) / 100);
+}

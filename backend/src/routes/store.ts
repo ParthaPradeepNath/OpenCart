@@ -10,6 +10,7 @@ export async function storeRoutes(app: FastifyInstance) {
   app.post("/store/orders", controller.postStoreOrders);
   app.post("/store/orders/:orderNo/pay", controller.postStoreOrdersOrderNoPay);
   app.get("/store/orders/:orderNo", controller.getStoreOrdersOrderNo);
+  app.get("/store/taxes", controller.getStoreTaxes);
   app.get("/store/pages", controller.getStorePages);
   app.get("/store/pages/:slug", controller.getStorePagesSlug);
   app.post("/store/newsletter", controller.postStoreNewsletter);

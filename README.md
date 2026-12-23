@@ -24,7 +24,8 @@ backend/             Fastify 5 API                                       :4000
   src/db             Drizzle schema, migrations
   src/seed.ts        deterministic demo store (120 days of orders)
 shared/              Zod contracts, domain types and money formatting
-docs/                admin-merge.md — how the dashboard moved into the storefront
+docs/                srs.md — what the system must do, and how it is verified
+                     admin-merge.md — how the dashboard moved into the storefront
 docker-compose.yml   production stack: web (nginx) + api (Fastify) + db (Postgres)
 backend/Dockerfile   API image — applies migrations, then starts the server
 frontend/Dockerfile  builds the SPA and serves it from nginx

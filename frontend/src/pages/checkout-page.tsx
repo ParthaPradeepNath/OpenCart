@@ -129,6 +129,14 @@ export function CheckoutPage() {
       }),
     enabled: lines.length > 0,
   });
+  const { data: storeTax } = useQuery({
+    queryKey: ["store", "taxes"],
+    queryFn: () =>
+      api.get<{ country: string; region: string | null; rate: number }>(
+        "/api/store/taxes"
+      ),
+    staleTime: 5 * 60 * 1000,
+  });
   const { data: savedAddresses } = useQuery({
     queryKey: ["account", "addresses"],
     queryFn: () => api.get<{ items: SavedAddress[] }>("/api/account/addresses"),
@@ -160,7 +168,12 @@ export function CheckoutPage() {
       ? 0
       : shippingCentsFor(shippingMethod, subtotalCents);
   const discountCents = coupon?.discountCents ?? 0;
-  const totalCents = Math.max(subtotalCents - discountCents, 0) + shippingCents;
+  const taxRate = storeTax?.rate ?? 0;
+  const taxCents = Math.round(
+    (Math.max(subtotalCents - discountCents, 0) * taxRate) / 100
+  );
+  const totalCents =
+    Math.max(subtotalCents - discountCents, 0) + shippingCents + taxCents;
   const delivery = deliveryWindow(form.postalCode, shippingMethod);
   if (lines.length === 0) {
     return (
@@ -787,6 +800,16 @@ export function CheckoutPage() {
                 {shippingCents === 0 ? "Free" : formatCents(shippingCents)}
               </dd>{" "}
             </div>{" "}
+            {taxCents > 0 ? (
+              <div className="flex justify-between">
+                {" "}
+                <dt className="text-muted">
+                  {storeTax?.region ? `${storeTax.region} tax` : "Tax"} (
+                  {taxRate}%)
+                </dt>{" "}
+                <dd className="tabular">{formatCents(taxCents)}</dd>{" "}
+              </div>
+            ) : null}{" "}
             <div className="border-line flex justify-between border-t pt-3 text-[15px] font-semibold">
               {" "}
               <dt>Total</dt>{" "}
@@ -794,7 +817,7 @@ export function CheckoutPage() {
             </div>{" "}
           </dl>{" "}
           <p className="text-subtle mt-1 text-right text-[10.5px]">
-            Inclusive of all taxes
+            Tax is charged on the discounted subtotal
           </p>{" "}
           <div className="border-line text-muted mt-5 space-y-2 border-t pt-4 text-[11px]">
             {" "}

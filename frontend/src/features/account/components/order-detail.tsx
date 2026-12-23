@@ -109,6 +109,12 @@ export function AccountOrderDetail({ orderNo }: { orderNo: string }) {
               : formatCents(data.shippingCents)}
           </span>
         </div>
+        {data.taxCents > 0 ? (
+          <div className="flex justify-between">
+            <span className="text-subtle">Tax</span>
+            <span className="tabular">{formatCents(data.taxCents)}</span>
+          </div>
+        ) : null}
         {data.discountCents > 0 ? (
           <div className="flex justify-between">
             <span className="text-subtle">Discount</span>

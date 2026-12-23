@@ -38,6 +38,12 @@ import {
   recordCapturedPayment,
 } from "../services/payments.service";
 import {
+  readSettings,
+  taxCentsFor,
+  taxRateFor,
+  taxRegionFor,
+} from "../services/settings.service";
+import {
   evaluateCoupon,
   nextOrderNo,
   orderView,
@@ -254,6 +260,7 @@ export async function postStoreOrders(
           totalCents: existing.totalCents,
           subtotalCents: existing.subtotalCents,
           shippingCents: existing.shippingCents,
+          taxCents: existing.taxCents,
           discountCents: existing.discountCents,
           itemCount: existing.items.reduce((sum, item) => sum + item.qty, 0),
           discountCode: null,
@@ -322,7 +329,15 @@ export async function postStoreOrders(
     if (outcome.freeShipping) shippingCents = 0;
   }
 
-  const totalCents = Math.max(subtotalCents - discountCents, 0) + shippingCents;
+  const settings = await readSettings();
+  const taxRate = taxRateFor(settings.taxes, input.address.country);
+  const taxCents = taxCentsFor(
+    Math.max(subtotalCents - discountCents, 0),
+    taxRate
+  );
+
+  const totalCents =
+    Math.max(subtotalCents - discountCents, 0) + shippingCents + taxCents;
 
   const email = input.customer.email.trim().toLowerCase();
   const [existingCustomer] = await db
@@ -379,7 +394,7 @@ export async function postStoreOrders(
         channel: "online_store",
         subtotalCents,
         shippingCents,
-        taxCents: 0,
+        taxCents,
         totalCents,
         shippingAddress: {
           ...input.address,
@@ -414,6 +429,8 @@ export async function postStoreOrders(
         shippingMethod: input.shippingMethod,
         paymentMethod: input.paymentMethod,
         giftNote: input.giftNote ?? null,
+        taxCents,
+        taxRate,
       },
     });
 
@@ -445,6 +462,7 @@ export async function postStoreOrders(
     totalCents,
     subtotalCents,
     shippingCents,
+    taxCents,
     discountCents,
     itemCount: lines.reduce((sum, line) => sum + line.qty, 0),
     discountCode: appliedCode,
@@ -571,6 +589,16 @@ export async function getStoreOrdersOrderNo(
   if (!view)
     return reply.code(404).send({ error: { message: "Order not found" } });
   return view;
+}
+
+export async function getStoreTaxes(_request: FastifyRequest) {
+  const settings = await readSettings();
+  const country = "India";
+  return {
+    country,
+    region: taxRegionFor(country),
+    rate: taxRateFor(settings.taxes, country),
+  };
 }
 
 export async function getStorePages(_request: FastifyRequest) {

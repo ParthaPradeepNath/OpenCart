@@ -107,6 +107,7 @@ export type CheckoutResult = {
   totalCents: number;
   subtotalCents: number;
   shippingCents: number;
+  taxCents: number;
   discountCents: number;
   itemCount: number;
   discountCode: string | null;
@@ -146,6 +147,7 @@ export type StoreOrderView = {
   shippingMethod: ShippingMethod;
   subtotalCents: number;
   shippingCents: number;
+  taxCents: number;
   discountCents: number;
   totalCents: number;
   customerName: string | null;

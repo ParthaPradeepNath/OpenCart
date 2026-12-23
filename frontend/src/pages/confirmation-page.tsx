@@ -125,7 +125,7 @@ export function ConfirmationPage() {
   const cod = data.paymentMethod === "cod";
   const issued = data.invoiceIssuedAt ?? data.createdAt;
   const invoiceNo = data.invoiceNo ?? data.orderNo.replace(/^#/, "INV-");
-  const taxIncluded = true;
+  const taxIncluded = data.taxCents === 0;
   const address = data.shippingAddress;
 
   const timeline = [
@@ -339,6 +339,12 @@ export function ConfirmationPage() {
                   : formatCents(data.shippingCents)}
               </dd>
             </div>
+            {data.taxCents > 0 ? (
+              <div className="flex justify-between">
+                <dt className="text-muted">Tax</dt>
+                <dd className="tabular">{formatCents(data.taxCents)}</dd>
+              </div>
+            ) : null}
             <div className="border-line flex justify-between border-t pt-2.5 text-[15px] font-semibold">
               <dt>{cod ? "Due on delivery" : paid ? "Total paid" : "Total"}</dt>
               <dd className="tabular">{formatCents(data.totalCents)}</dd>

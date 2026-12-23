@@ -165,6 +165,7 @@ export async function orderView(
       paymentStatus: orders.paymentStatus,
       subtotalCents: orders.subtotalCents,
       shippingCents: orders.shippingCents,
+      taxCents: orders.taxCents,
       totalCents: orders.totalCents,
       shippingAddress: orders.shippingAddress,
       carrier: orders.carrier,
@@ -236,6 +237,7 @@ export async function orderView(
       (row.shippingCents >= EXPRESS_SHIPPING_CENTS ? "express" : "standard"),
     subtotalCents: row.subtotalCents,
     shippingCents: row.shippingCents,
+    taxCents: row.taxCents,
     discountCents: Math.max(
       row.subtotalCents + row.shippingCents - row.totalCents,
       0
