@@ -16,7 +16,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import {
@@ -28,7 +28,7 @@ import {
 } from "../db/schema";
 import { paidStatus, resolveWindow } from "../services/finances.service";
 
-export async function getInvoices(request: FastifyRequest) {
+export async function getInvoices(request: Request, response: Response) {
   const query = invoiceListQuerySchema.parse(request.query);
   const { q, status } = query;
 
@@ -73,13 +73,13 @@ export async function getInvoices(request: FastifyRequest) {
       .where(clause),
   ]);
 
-  return pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize);
+  response.json(
+    pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize)
+  );
+  return;
 }
 
-export async function getInvoicesId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getInvoicesId(request: Request, response: Response) {
   const { id } = request.params as { id: string };
   const rows = await db
     .select({ invoice: invoices, order: orders, customer: customers })
@@ -90,8 +90,10 @@ export async function getInvoicesId(
     .limit(1);
 
   const row = rows[0];
-  if (!row)
-    return reply.code(404).send({ error: { message: "Invoice not found" } });
+  if (!row) {
+    response.status(404).json({ error: { message: "Invoice not found" } });
+    return;
+  }
 
   const items = row.order
     ? await db
@@ -99,10 +101,16 @@ export async function getInvoicesId(
         .from(orderItems)
         .where(eq(orderItems.orderId, row.order.id))
     : [];
-  return { ...row.invoice, order: row.order, customer: row.customer, items };
+  response.json({
+    ...row.invoice,
+    order: row.order,
+    customer: row.customer,
+    items,
+  });
+  return;
 }
 
-export async function getTransactions(request: FastifyRequest) {
+export async function getTransactions(request: Request, response: Response) {
   const query = transactionListQuerySchema.parse(request.query);
   const { q, from, to } = query;
 
@@ -157,13 +165,14 @@ export async function getTransactions(request: FastifyRequest) {
       .where(clause),
   ]);
 
-  return {
+  response.json({
     ...pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize),
     totals: sums[0],
-  };
+  });
+  return;
 }
 
-export async function getReportsSales(request: FastifyRequest) {
+export async function getReportsSales(request: Request, response: Response) {
   const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
@@ -245,7 +254,7 @@ export async function getReportsSales(request: FastifyRequest) {
       ? result
       : ((result as { rows?: unknown[] }).rows ?? []);
 
-  return {
+  response.json({
     window,
     series: rowsOf(series),
     byCategory: rowsOf(byCategory),
@@ -253,10 +262,14 @@ export async function getReportsSales(request: FastifyRequest) {
     byProduct: rowsOf(byProduct),
     totals: rowsOf(totals)[0] ?? { revenue: 0, tax: 0, shipping: 0, orders: 0 },
     refunds: rowsOf(refunds)[0] ?? { count: 0, amount: 0 },
-  };
+  });
+  return;
 }
 
-export async function getFinancesSummary(_request: FastifyRequest) {
+export async function getFinancesSummary(
+  _request: Request,
+  response: Response
+) {
   const [invoiceTotals] = await db
     .select({
       open: sql<number>`count(*) filter (where ${invoices.status} = 'open')::int`,
@@ -274,10 +287,11 @@ export async function getFinancesSummary(_request: FastifyRequest) {
     })
     .from(transactions);
 
-  return { invoices: invoiceTotals, payments: paymentTotals };
+  response.json({ invoices: invoiceTotals, payments: paymentTotals });
+  return;
 }
 
-export async function getFinancesTax(_request: FastifyRequest) {
+export async function getFinancesTax(_request: Request, response: Response) {
   const rows = await db
     .select({
       month: sql<string>`to_char(date_trunc('month', ${orders.createdAt}), 'YYYY-MM')`,
@@ -288,5 +302,6 @@ export async function getFinancesTax(_request: FastifyRequest) {
     .where(paidStatus)
     .groupBy(sql`1`)
     .orderBy(asc(sql`1`));
-  return { items: rows };
+  response.json({ items: rows });
+  return;
 }

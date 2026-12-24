@@ -7,7 +7,7 @@ import {
 } from "@opencart/shared";
 import { fromNodeHeaders } from "better-auth/node";
 import { asc, eq, sql } from "drizzle-orm";
-import type { FastifyRequest } from "fastify";
+import type { Request } from "express";
 
 import { auth } from "../auth";
 import {
@@ -282,7 +282,7 @@ export async function orderView(
   };
 }
 
-export async function viewableOrder(request: FastifyRequest, orderNo: string) {
+export async function viewableOrder(request: Request, orderNo: string) {
   const view = await orderView(orderNo);
   if (!view) return null;
 

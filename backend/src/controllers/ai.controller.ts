@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 import { z } from "zod";
 
 import { db } from "../db/client";
@@ -20,6 +20,7 @@ import {
   writeCopy,
 } from "../lib/ai";
 import { recordAudit } from "../lib/audit";
+import { logger } from "../lib/logger";
 import { requireRole } from "../middleware/require-role";
 import {
   DAILY_TOKEN_CAP,
@@ -29,22 +30,27 @@ import {
 import { resolveWindow } from "../services/finances.service";
 import { rows } from "../utils/sql";
 
-export async function getAiStatus() {
-  return { configured: aiConfig.keyConfigured, model: aiConfig.model };
+export async function getAiStatus(request: Request, response: Response) {
+  response.json({ configured: aiConfig.keyConfigured, model: aiConfig.model });
+  return;
 }
 
-export async function postAiChat(request: FastifyRequest, reply: FastifyReply) {
+export async function postAiChat(request: Request, response: Response) {
   const input = z
     .object({ question: z.string().trim().min(3).max(500) })
     .safeParse(request.body);
-  if (!input.success)
-    return reply
-      .code(422)
-      .send({ error: { message: "Ask a question in 3–500 characters" } });
+  if (!input.success) {
+    response
+      .status(422)
+      .json({ error: { message: "Ask a question in 3–500 characters" } });
+    return;
+  }
   const userId = request.sessionUser?.id;
-  if (!userId)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
-  if (!(await guardLimits(userId, reply))) return;
+  if (!userId) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
+  if (!(await guardLimits(userId, response))) return;
 
   try {
     const data = await storeContext();
@@ -60,19 +66,25 @@ export async function postAiChat(request: FastifyRequest, reply: FastifyReply) {
       })
       .returning({ id: aiMessages.id });
 
-    return { ...result, messageId: saved?.id, window: data.window, tokens };
+    response.json({
+      ...result,
+      messageId: saved?.id,
+      window: data.window,
+      tokens,
+    });
   } catch (error) {
     const message =
       error instanceof AiUnavailableError
         ? error.message
         : "The assistant is unavailable right now";
-    request.log.warn({ err: error }, "ai chat failed");
-    return reply.code(502).send({ error: { message } });
+    logger.warn({ err: error }, "ai chat failed");
+    response.status(502).json({ error: { message } });
+    return;
   }
 }
 
-export async function postAiSeo(request: FastifyRequest, reply: FastifyReply) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function postAiSeo(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const input = z
     .object({
       productId: z.string().uuid(),
@@ -82,8 +94,10 @@ export async function postAiSeo(request: FastifyRequest, reply: FastifyReply) {
       keywords: z.array(z.string()).max(8).default([]),
     })
     .safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({ error: { message: "Pick a product first" } });
+  if (!input.success) {
+    response.status(422).json({ error: { message: "Pick a product first" } });
+    return;
+  }
 
   const found = await db
     .select({ product: products, category: categories.name })
@@ -92,8 +106,10 @@ export async function postAiSeo(request: FastifyRequest, reply: FastifyReply) {
     .where(eq(products.id, input.data.productId))
     .limit(1);
   const row = found[0];
-  if (!row)
-    return reply.code(404).send({ error: { message: "Product not found" } });
+  if (!row) {
+    response.status(404).json({ error: { message: "Product not found" } });
+    return;
+  }
 
   try {
     const { result, tokens } = await writeCopy({
@@ -113,25 +129,25 @@ export async function postAiSeo(request: FastifyRequest, reply: FastifyReply) {
       answer: JSON.stringify(result),
       tokens,
     });
-    return result;
+    response.json(result);
   } catch (error) {
-    request.log.warn({ err: error }, "ai seo failed");
+    logger.warn({ err: error }, "ai seo failed");
     const message =
       error instanceof AiUnavailableError ? error.message : "Writing failed";
-    return reply.code(502).send({ error: { message } });
+    response.status(502).json({ error: { message } });
+    return;
   }
 }
 
-export async function postAiFraud(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin", "support"])) return;
+export async function postAiFraud(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin", "support"])) return;
   const input = z
     .object({ orderId: z.string().uuid() })
     .safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({ error: { message: "Order id is required" } });
+  if (!input.success) {
+    response.status(422).json({ error: { message: "Order id is required" } });
+    return;
+  }
 
   const orderRows = await db
     .select()
@@ -139,8 +155,10 @@ export async function postAiFraud(
     .where(eq(orders.id, input.data.orderId))
     .limit(1);
   const order = orderRows[0];
-  if (!order)
-    return reply.code(404).send({ error: { message: "Order not found" } });
+  if (!order) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
 
   const itemRows = await db
     .select({ qty: orderItems.qty })
@@ -219,26 +237,29 @@ export async function postAiFraud(
       answer: JSON.stringify(result),
       tokens,
     });
-    return {
+    response.json({
       ...result,
       orderNo: order.orderNo,
       itemCount,
       customerAgeDays,
       ordersBefore,
-    };
+    });
   } catch (error) {
     const message =
       error instanceof AiUnavailableError ? error.message : "Scoring failed";
-    return reply.code(502).send({ error: { message } });
+    response.status(502).json({ error: { message } });
+    return;
   }
 }
 
-export async function postAiAds(request: FastifyRequest, reply: FastifyReply) {
+export async function postAiAds(request: Request, response: Response) {
   const input = z
     .object({ preset: z.enum(["7d", "30d", "90d", "12m"]).default("30d") })
     .safeParse(request.body ?? {});
-  if (!input.success)
-    return reply.code(422).send({ error: { message: "Invalid period" } });
+  if (!input.success) {
+    response.status(422).json({ error: { message: "Invalid period" } });
+    return;
+  }
 
   const window = resolveWindow(input.data.preset);
   const channels = rows<{ name: string; revenue: number; orders: number }>(
@@ -265,35 +286,36 @@ export async function postAiAds(request: FastifyRequest, reply: FastifyReply) {
       answer: JSON.stringify(result),
       tokens,
     });
-    return { ...result, window };
+    response.json({ ...result, window });
   } catch (error) {
     const message =
       error instanceof AiUnavailableError
         ? error.message
         : "Couldn’t read the channel data";
-    return reply.code(502).send({ error: { message } });
+    response.status(502).json({ error: { message } });
+    return;
   }
 }
 
-export async function postAiFeedback(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function postAiFeedback(request: Request, response: Response) {
   const input = z
     .object({ messageId: z.string().uuid(), feedback: z.enum(["up", "down"]) })
     .safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({ error: { message: "Invalid feedback" } });
+  if (!input.success) {
+    response.status(422).json({ error: { message: "Invalid feedback" } });
+    return;
+  }
   await db
     .update(aiMessages)
     .set({ feedback: input.data.feedback })
     .where(eq(aiMessages.id, input.data.messageId));
-  return { ok: true };
+  response.json({ ok: true });
+  return;
 }
 
-export async function getAiHistory(request: FastifyRequest) {
+export async function getAiHistory(request: Request, response: Response) {
   const userId = request.sessionUser?.id;
-  if (!userId) return { items: [] };
+  if (!userId) return response.json({ items: [] });
   const items = await db
     .select({
       id: aiMessages.id,
@@ -307,10 +329,11 @@ export async function getAiHistory(request: FastifyRequest) {
     .where(eq(aiMessages.userId, userId))
     .orderBy(desc(aiMessages.createdAt))
     .limit(30);
-  return { items };
+  response.json({ items });
+  return;
 }
 
-export async function getAiUsage(_request: FastifyRequest) {
+export async function getAiUsage(_request: Request, response: Response) {
   const startOfDay = new Date();
   startOfDay.setUTCHours(0, 0, 0, 0);
   const [row] = await db
@@ -320,5 +343,6 @@ export async function getAiUsage(_request: FastifyRequest) {
     })
     .from(aiMessages)
     .where(gte(aiMessages.createdAt, startOfDay));
-  return { ...row, cap: DAILY_TOKEN_CAP };
+  response.json({ ...row, cap: DAILY_TOKEN_CAP });
+  return;
 }

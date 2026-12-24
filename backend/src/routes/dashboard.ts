@@ -1,7 +1,6 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/dashboard.controller";
 
-export async function dashboardRoutes(app: FastifyInstance) {
-  app.get("/dashboard/summary", controller.getDashboardSummary);
-}
+export const dashboardRoutes = Router();
+dashboardRoutes.get("/dashboard/summary", controller.getDashboardSummary);

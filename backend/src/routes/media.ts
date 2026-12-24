@@ -1,7 +1,7 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/media.controller";
 
-export async function mediaRoutes(app: FastifyInstance) {
-  app.get("/media/files/*", controller.getMediaFile);
-}
+export const mediaRoutes = Router();
+
+mediaRoutes.use("/media/files", controller.getMediaFile);

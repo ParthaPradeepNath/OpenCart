@@ -1,15 +1,15 @@
-import cookie from "@fastify/cookie";
-import cors from "@fastify/cors";
 import { fromNodeHeaders } from "better-auth/node";
+import cookieParser from "cookie-parser";
+import cors from "cors";
 import { sql } from "drizzle-orm";
-import Fastify from "fastify";
+import express, { type Express } from "express";
 import { ZodError } from "zod";
 
 import { auth } from "./auth";
 import { appConfig } from "./config/app";
 import { db } from "./db/client";
-import { env } from "./env";
-import { registerSessionMiddleware } from "./middleware/session";
+import { logger } from "./lib/logger";
+import { sessionMiddleware } from "./middleware/session";
 import { accountRoutes } from "./routes/account";
 import { aiRoutes } from "./routes/ai";
 import { analyticsRoutes } from "./routes/analytics";
@@ -25,41 +25,34 @@ import { settingsRoutes } from "./routes/settings";
 import { storeRoutes } from "./routes/store";
 import { robotsTxt, sitemapXml } from "./services/seo.service";
 
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+
 export async function buildApp() {
-  const app = Fastify({
-    logger: {
-      level: env.NODE_ENV === "development" ? "info" : "warn",
-      transport: env.NODE_ENV === "development" ? undefined : undefined,
-    },
-    trustProxy: appConfig.trustProxy,
-  });
+  const app: Express = express();
 
-  await app.register(cookie);
+  app.set("trust proxy", appConfig.trustProxy);
+  app.use(cors({ origin: appConfig.corsOrigins, credentials: true }));
+  app.use(cookieParser());
+  app.use(express.json({ limit: "1mb" }));
+  app.use(express.raw({ type: IMAGE_TYPES, limit: "5mb" }));
+  app.use(sessionMiddleware());
 
-  app.addContentTypeParser(
-    ["image/jpeg", "image/png", "image/webp", "image/avif"],
-    { parseAs: "buffer", bodyLimit: 5 * 1024 * 1024 },
-    (_request, body, done) => done(null, body)
-  );
-  await app.register(cors, {
-    origin: appConfig.corsOrigins,
-    credentials: true,
-  });
-
-  app.route({
-    method: ["GET", "POST"],
-    url: "/api/auth/*",
-    async handler(request, reply) {
+  app.use(async (request, response, next) => {
+    if (!request.path.startsWith("/api/auth")) return next();
+    try {
       const url = new URL(
-        request.url,
+        request.originalUrl,
         `http://${request.headers.host ?? "localhost:4000"}`
       );
       const body =
-        request.body === undefined
+        request.body === undefined ||
+        (Buffer.isBuffer(request.body) && request.body.length === 0)
           ? undefined
-          : typeof request.body === "string"
-            ? request.body
-            : JSON.stringify(request.body);
+          : Buffer.isBuffer(request.body)
+            ? request.body.toString()
+            : typeof request.body === "string"
+              ? request.body
+              : JSON.stringify(request.body);
 
       const authRequest = new Request(url.toString(), {
         method: request.method,
@@ -67,92 +60,107 @@ export async function buildApp() {
         ...(body ? { body } : {}),
       });
 
-      const response = await auth.handler(authRequest);
+      const authResponse = await auth.handler(authRequest);
 
-      reply.status(response.status);
-      const cookies = response.headers.getSetCookie();
-      if (cookies.length > 0) reply.header("set-cookie", cookies);
-      response.headers.forEach((value, key) => {
+      response.status(authResponse.status);
+      const cookies = authResponse.headers.getSetCookie();
+      if (cookies.length > 0) response.setHeader("set-cookie", cookies);
+      authResponse.headers.forEach((value, key) => {
         if (key.toLowerCase() === "set-cookie") return;
-        reply.header(key, value);
+        response.setHeader(key, value);
       });
-      const text = await response.text();
-      return reply.send(text ? text : null);
-    },
-  });
-
-  app.setErrorHandler((error, request, reply) => {
-    if (error instanceof ZodError)
-      return reply.code(422).send({
-        error: { message: "Check the request", issues: error.issues },
-      });
-
-    let cause: unknown = error;
-    let code: string | undefined;
-    for (let depth = 0; depth < 5 && cause; depth += 1) {
-      const candidate = cause as { code?: string; cause?: unknown };
-      if (typeof candidate.code === "string") {
-        code = candidate.code;
-        break;
-      }
-      cause = candidate.cause;
+      const text = await authResponse.text();
+      response.send(text || undefined);
+    } catch (error) {
+      next(error);
     }
-    if (code === "22P02")
-      return reply
-        .code(422)
-        .send({ error: { message: "That identifier isn’t valid" } });
-
-    const failure = error as { statusCode?: number; message?: string };
-    const status = failure.statusCode ?? 500;
-    if (status >= 500) request.log.error({ err: error }, "request failed");
-    return reply.code(status).send({
-      error: {
-        message:
-          status >= 500
-            ? "Something went wrong"
-            : (failure.message ?? "Request failed"),
-      },
-    });
   });
 
-  app.get("/api/health", async () => {
+  app.get("/api/health", async (_request, response) => {
     await db.execute(sql`select 1`);
-    return { status: "ok", uptime: process.uptime() };
+    response.json({ status: "ok", uptime: process.uptime() });
   });
 
-  app.get("/sitemap.xml", async (_request, reply) =>
-    reply
+  app.get("/sitemap.xml", async (_request, response) => {
+    response
       .type("application/xml")
-      .header("cache-control", "public, max-age=3600")
-      .send(await sitemapXml())
-  );
-
-  app.get("/robots.txt", async (_request, reply) =>
-    reply
-      .type("text/plain")
-      .header("cache-control", "public, max-age=3600")
-      .send(robotsTxt())
-  );
-
-  registerSessionMiddleware(app);
-
-  app.get("/api/me", async (request) => {
-    return { user: request.sessionUser };
+      .set("cache-control", "public, max-age=3600")
+      .send(await sitemapXml());
   });
 
-  app.register(dashboardRoutes, { prefix: "/api" });
-  app.register(productRoutes, { prefix: "/api" });
-  app.register(orderRoutes, { prefix: "/api" });
-  app.register(customerRoutes, { prefix: "/api" });
-  app.register(discountRoutes, { prefix: "/api" });
-  app.register(financeRoutes, { prefix: "/api" });
-  app.register(analyticsRoutes, { prefix: "/api" });
-  app.register(contentRoutes, { prefix: "/api" });
-  app.register(settingsRoutes, { prefix: "/api" });
-  app.register(aiRoutes, { prefix: "/api" });
-  app.register(mediaRoutes, { prefix: "/api" });
-  app.register(accountRoutes, { prefix: "/api" });
-  app.register(storeRoutes, { prefix: "/api" });
+  app.get("/robots.txt", (_request, response) => {
+    response
+      .type("text/plain")
+      .set("cache-control", "public, max-age=3600")
+      .send(robotsTxt());
+  });
+
+  app.get("/api/me", (request, response) => {
+    response.json({ user: request.sessionUser });
+  });
+
+  for (const router of [
+    dashboardRoutes,
+    productRoutes,
+    orderRoutes,
+    customerRoutes,
+    discountRoutes,
+    financeRoutes,
+    analyticsRoutes,
+    contentRoutes,
+    settingsRoutes,
+    aiRoutes,
+    mediaRoutes,
+    accountRoutes,
+    storeRoutes,
+  ]) {
+    app.use("/api", router);
+  }
+
+  app.use("/api", (_request, response) => {
+    response.status(404).json({ error: { message: "Not found" } });
+  });
+
+  app.use(
+    (
+      error: unknown,
+      _request: express.Request,
+      response: express.Response,
+      _next: express.NextFunction
+    ) => {
+      if (error instanceof ZodError)
+        return response.status(422).json({
+          error: { message: "Check the request", issues: error.issues },
+        });
+
+      let cause: unknown = error;
+      let code: string | undefined;
+      for (let depth = 0; depth < 5 && cause; depth += 1) {
+        const candidate = cause as { code?: string; cause?: unknown };
+        if (typeof candidate.code === "string") {
+          code = candidate.code;
+          break;
+        }
+        cause = candidate.cause;
+      }
+      if (code === "22P02")
+        return response
+          .status(422)
+          .json({ error: { message: "That identifier isn’t valid" } });
+
+      const failure = error as { statusCode?: number; message?: string };
+      const status = failure.statusCode ?? 500;
+      if (status >= 500) logger.error({ err: error }, "request failed");
+      return response.status(status).json({
+        error: {
+          message:
+            status >= 500
+              ? "Something went wrong"
+              : (failure.message ?? "Request failed"),
+        },
+      });
+    }
+  );
 
   return app;
 }

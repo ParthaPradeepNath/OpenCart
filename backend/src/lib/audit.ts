@@ -1,6 +1,8 @@
-import type { FastifyRequest } from "fastify";
+import type { Request } from "express";
+
 import { db } from "../db/client";
 import { auditLog } from "../db/schema";
+import { logger } from "./logger";
 
 type AuditInput = {
   action: string;
@@ -10,7 +12,7 @@ type AuditInput = {
   payload?: Record<string, unknown>;
 };
 
-export async function recordAudit(request: FastifyRequest, input: AuditInput) {
+export async function recordAudit(request: Request, input: AuditInput) {
   try {
     await db.insert(auditLog).values({
       actorId: request.sessionUser?.id ?? null,
@@ -22,6 +24,6 @@ export async function recordAudit(request: FastifyRequest, input: AuditInput) {
       payload: input.payload ?? null,
     });
   } catch (error) {
-    request.log.warn({ err: error }, "audit write failed");
+    logger.warn({ err: error }, "audit write failed");
   }
 }

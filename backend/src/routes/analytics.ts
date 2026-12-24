@@ -1,10 +1,12 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/analytics.controller";
 
-export async function analyticsRoutes(app: FastifyInstance) {
-  app.get("/analytics/traffic", controller.getAnalyticsTraffic);
-  app.get("/analytics/funnel", controller.getAnalyticsFunnel);
-  app.get("/analytics/cohorts", controller.getAnalyticsCohorts);
-  app.get("/analytics/top-products", controller.getAnalyticsTopProducts);
-}
+export const analyticsRoutes = Router();
+analyticsRoutes.get("/analytics/traffic", controller.getAnalyticsTraffic);
+analyticsRoutes.get("/analytics/funnel", controller.getAnalyticsFunnel);
+analyticsRoutes.get("/analytics/cohorts", controller.getAnalyticsCohorts);
+analyticsRoutes.get(
+  "/analytics/top-products",
+  controller.getAnalyticsTopProducts
+);

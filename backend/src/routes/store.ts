@@ -1,17 +1,25 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/store.controller";
 
-export async function storeRoutes(app: FastifyInstance) {
-  app.get("/store/catalog", controller.getStoreCatalog);
-  app.get("/store/products/:slug", controller.getStoreProductsSlug);
-  app.get("/store/products/:slug/reviews", controller.getStoreProductReviews);
-  app.post("/store/coupons/validate", controller.postStoreCouponsValidate);
-  app.post("/store/orders", controller.postStoreOrders);
-  app.post("/store/orders/:orderNo/pay", controller.postStoreOrdersOrderNoPay);
-  app.get("/store/orders/:orderNo", controller.getStoreOrdersOrderNo);
-  app.get("/store/taxes", controller.getStoreTaxes);
-  app.get("/store/pages", controller.getStorePages);
-  app.get("/store/pages/:slug", controller.getStorePagesSlug);
-  app.post("/store/newsletter", controller.postStoreNewsletter);
-}
+export const storeRoutes = Router();
+storeRoutes.get("/store/catalog", controller.getStoreCatalog);
+storeRoutes.get("/store/products/:slug", controller.getStoreProductsSlug);
+storeRoutes.get(
+  "/store/products/:slug/reviews",
+  controller.getStoreProductReviews
+);
+storeRoutes.post(
+  "/store/coupons/validate",
+  controller.postStoreCouponsValidate
+);
+storeRoutes.post("/store/orders", controller.postStoreOrders);
+storeRoutes.post(
+  "/store/orders/:orderNo/pay",
+  controller.postStoreOrdersOrderNoPay
+);
+storeRoutes.get("/store/orders/:orderNo", controller.getStoreOrdersOrderNo);
+storeRoutes.get("/store/taxes", controller.getStoreTaxes);
+storeRoutes.get("/store/pages", controller.getStorePages);
+storeRoutes.get("/store/pages/:slug", controller.getStorePagesSlug);
+storeRoutes.post("/store/newsletter", controller.postStoreNewsletter);

@@ -7,7 +7,7 @@ with configuration alone.
 
 ```mermaid
 flowchart LR
-  Admin["Seller dashboard"] -->|"POST /api/products/:id/image"| API["Fastify API"]
+  Admin["Seller dashboard"] -->|"POST /api/products/:id/image"| API["Express API"]
   API -->|"PUT object"| Store[("Object storage<br/>private bucket or local disk")]
   DB[("Postgres<br/>products.image_key")] --- API
   Browser["Storefront / dashboard"] -->|"/img/resize?url=…&width=…"| Img["Imaginary"]

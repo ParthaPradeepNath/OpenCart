@@ -1,7 +1,7 @@
 # OpenCart — Storefront & Seller Dashboard
 
 OpenCart is a two-sided commerce app: a buyer-facing storefront and a seller back office, both
-React + Vite + Tailwind apps talking to one Fastify API over Postgres.
+React + Vite + Tailwind apps talking to one Express API over Postgres.
 
 ```
 frontend/            one Vite app: storefront (public) + dashboard (seller)  :5173
@@ -18,7 +18,7 @@ frontend/            one Vite app: storefront (public) + dashboard (seller)  :51
     src/features     per-domain components, query hooks and api modules
     src/components   common · layout (shell, sidebar, topbar) · ui · charts
     src/styles       dashboard theme, scoped to .admin-shell
-backend/             Fastify 5 API                                       :4000
+backend/             Express 5 API                                       :4000
   src/routes         admin routes + public /api/store/* catalogue & checkout
   src/controllers    request handlers      src/services  domain queries
   src/db             Drizzle schema, migrations
@@ -83,7 +83,7 @@ its free tier); leave them blank and they live in the `media-data` volume instea
 
 - `web` serves the built SPA from nginx and proxies `/api/*` to `api`, so the browser only ever
   talks to a single origin.
-- `api` waits for the database, runs the Drizzle migrations, then starts Fastify on port 4000
+- `api` waits for the database, runs the Drizzle migrations, then starts Express on port 4000
   (internal only, reachable through the proxy).
 - `db` is Postgres 16 on a named volume: `docker compose down` keeps data, `docker compose down -v`
   wipes it.
@@ -107,7 +107,7 @@ Handy commands: `docker compose logs -f api`, `docker compose exec api sh`,
 ## Test
 
 Vitest runs four projects: `shared` and `backend` unit tests, `frontend` component tests in
-jsdom, and `backend-integration`, which drives the real Fastify app against Postgres.
+jsdom, and `backend-integration`, which drives the real Express app against Postgres through supertest.
 
 ```bash
 bun run db:test:up        # Postgres 16 on :5433 (compose.test.yaml)

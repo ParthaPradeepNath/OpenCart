@@ -1,6 +1,6 @@
 import { discountListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import { discounts } from "../db/schema";
@@ -9,7 +9,7 @@ import { requireRole } from "../middleware/require-role";
 import { statusOf } from "../services/discounts.service";
 import { discountInputSchema } from "../validators/discounts";
 
-export async function getDiscounts(request: FastifyRequest) {
+export async function getDiscounts(request: Request, response: Response) {
   const query = discountListQuerySchema.parse(request.query);
   const { q, status } = query;
 
@@ -29,34 +29,38 @@ export async function getDiscounts(request: FastifyRequest) {
       : decorated.filter((row) => row.status === status);
 
   const start = (query.page - 1) * query.pageSize;
-  return pageOf(
-    filtered.slice(start, start + query.pageSize),
-    filtered.length,
-    query.page,
-    query.pageSize
+  response.json(
+    pageOf(
+      filtered.slice(start, start + query.pageSize),
+      filtered.length,
+      query.page,
+      query.pageSize
+    )
   );
+  return;
 }
 
-export async function postDiscounts(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function postDiscounts(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const input = discountInputSchema.safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Check the form", issues: input.error.issues },
     });
+    return;
+  }
 
   const existing = await db
     .select({ id: discounts.id })
     .from(discounts)
     .where(eq(discounts.code, input.data.code))
     .limit(1);
-  if (existing.length > 0)
-    return reply
-      .code(409)
-      .send({ error: { message: "That code already exists" } });
+  if (existing.length > 0) {
+    response
+      .status(409)
+      .json({ error: { message: "That code already exists" } });
+    return;
+  }
 
   const { startsAt, endsAt, ...rest } = input.data;
   const [created] = await db
@@ -68,30 +72,32 @@ export async function postDiscounts(
     })
     .returning();
 
-  if (!created)
-    return reply
-      .code(500)
-      .send({ error: { message: "Could not create the discount" } });
+  if (!created) {
+    response
+      .status(500)
+      .json({ error: { message: "Could not create the discount" } });
+    return;
+  }
   await recordAudit(request, {
     action: "discount.create",
     entity: "discount",
     entityId: created.id,
     summary: `Created code ${created.code}`,
   });
-  return reply.code(201).send({ ...created, status: statusOf(created) });
+  response.status(201).json({ ...created, status: statusOf(created) });
+  return;
 }
 
-export async function patchDiscountsId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function patchDiscountsId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const { id } = request.params as { id: string };
   const input = discountInputSchema.partial().safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Check the form", issues: input.error.issues },
     });
+    return;
+  }
 
   const { startsAt, endsAt, ...rest } = input.data;
   const [updated] = await db
@@ -107,50 +113,60 @@ export async function patchDiscountsId(
     .where(eq(discounts.id, id))
     .returning();
 
-  if (!updated)
-    return reply.code(404).send({ error: { message: "Discount not found" } });
+  if (!updated) {
+    response.status(404).json({ error: { message: "Discount not found" } });
+    return;
+  }
   await recordAudit(request, {
     action: "discount.update",
     entity: "discount",
     entityId: id,
     summary: `Updated code ${updated.code}`,
   });
-  return { ...updated, status: statusOf(updated) };
+  response.json({ ...updated, status: statusOf(updated) });
+  return;
 }
 
-export async function deleteDiscountsId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function deleteDiscountsId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const { id } = request.params as { id: string };
   const [deleted] = await db
     .delete(discounts)
     .where(eq(discounts.id, id))
     .returning({ id: discounts.id });
-  if (!deleted)
-    return reply.code(404).send({ error: { message: "Discount not found" } });
+  if (!deleted) {
+    response.status(404).json({ error: { message: "Discount not found" } });
+    return;
+  }
   await recordAudit(request, {
     action: "discount.delete",
     entity: "discount",
     entityId: id,
     summary: `Deleted code ${deleted.id}`,
   });
-  return { ok: true };
+  response.json({ ok: true });
+  return;
 }
 
-export async function getDiscountsSummary(_request: FastifyRequest) {
+export async function getDiscountsSummary(
+  _request: Request,
+  response: Response
+) {
   const rows = await db.select().from(discounts);
   const decorated = rows.map((row) => statusOf(row));
-  return {
+  response.json({
     total: rows.length,
     active: decorated.filter((status) => status === "active").length,
     scheduled: decorated.filter((status) => status === "scheduled").length,
     redemptions: rows.reduce((sum, row) => sum + row.usedCount, 0),
-  };
+  });
+  return;
 }
 
-export async function getDiscountsAvailable(_request: FastifyRequest) {
+export async function getDiscountsAvailable(
+  _request: Request,
+  response: Response
+) {
   const now = new Date();
   const rows = await db
     .select({
@@ -167,5 +183,6 @@ export async function getDiscountsAvailable(_request: FastifyRequest) {
         or(sql`${discounts.endsAt} is null`, sql`${discounts.endsAt} >= ${now}`)
       )
     );
-  return { items: rows };
+  response.json({ items: rows });
+  return;
 }

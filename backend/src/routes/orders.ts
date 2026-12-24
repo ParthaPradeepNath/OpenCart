@@ -1,11 +1,10 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/orders.controller";
 
-export async function ordersRoutes(app: FastifyInstance) {
-  app.get("/orders", controller.getOrders);
-  app.get("/orders/open-count", controller.getOrdersOpenCount);
-  app.get("/orders/:id", controller.getOrdersId);
-  app.patch("/orders/:id/status", controller.patchOrdersIdStatus);
-  app.patch("/orders/:id/refund", controller.patchOrdersIdRefund);
-}
+export const ordersRoutes = Router();
+ordersRoutes.get("/orders", controller.getOrders);
+ordersRoutes.get("/orders/open-count", controller.getOrdersOpenCount);
+ordersRoutes.get("/orders/:id", controller.getOrdersId);
+ordersRoutes.patch("/orders/:id/status", controller.patchOrdersIdStatus);
+ordersRoutes.patch("/orders/:id/refund", controller.patchOrdersIdRefund);

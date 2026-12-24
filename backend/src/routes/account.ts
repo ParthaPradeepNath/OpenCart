@@ -1,20 +1,28 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/account.controller";
 
-export async function accountRoutes(app: FastifyInstance) {
-  app.get("/account", controller.getAccount);
-  app.patch("/account", controller.patchAccount);
-  app.post("/account/wishlist", controller.postAccountWishlist);
-  app.delete(
-    "/account/wishlist/:productId",
-    controller.deleteAccountWishlistProductId
-  );
-  app.post("/account/wishlist/merge", controller.postAccountWishlistMerge);
-  app.get("/account/wishlist", controller.getAccountWishlist);
-  app.get("/account/addresses", controller.getAccountAddresses);
-  app.post("/account/addresses", controller.postAccountAddresses);
-  app.patch("/account/addresses/:id", controller.patchAccountAddressesId);
-  app.delete("/account/addresses/:id", controller.deleteAccountAddressesId);
-  app.post("/account/reviews", controller.postAccountReviews);
-}
+export const accountRoutes = Router();
+accountRoutes.get("/account", controller.getAccount);
+accountRoutes.patch("/account", controller.patchAccount);
+accountRoutes.post("/account/wishlist", controller.postAccountWishlist);
+accountRoutes.delete(
+  "/account/wishlist/:productId",
+  controller.deleteAccountWishlistProductId
+);
+accountRoutes.post(
+  "/account/wishlist/merge",
+  controller.postAccountWishlistMerge
+);
+accountRoutes.get("/account/wishlist", controller.getAccountWishlist);
+accountRoutes.get("/account/addresses", controller.getAccountAddresses);
+accountRoutes.post("/account/addresses", controller.postAccountAddresses);
+accountRoutes.patch(
+  "/account/addresses/:id",
+  controller.patchAccountAddressesId
+);
+accountRoutes.delete(
+  "/account/addresses/:id",
+  controller.deleteAccountAddressesId
+);
+accountRoutes.post("/account/reviews", controller.postAccountReviews);

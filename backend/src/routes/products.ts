@@ -1,14 +1,13 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/products.controller";
 
-export async function productsRoutes(app: FastifyInstance) {
-  app.get("/products", controller.getProducts);
-  app.get("/products/:id", controller.getProductsId);
-  app.get("/categories", controller.getCategories);
-  app.post("/products", controller.postProducts);
-  app.patch("/products/:id", controller.patchProductsId);
-  app.post("/products/:id/archive", controller.postProductsIdArchive);
-  app.post("/products/:id/image", controller.postProductsIdImage);
-  app.delete("/products/:id/image", controller.deleteProductsIdImage);
-}
+export const productsRoutes = Router();
+productsRoutes.get("/products", controller.getProducts);
+productsRoutes.get("/products/:id", controller.getProductsId);
+productsRoutes.get("/categories", controller.getCategories);
+productsRoutes.post("/products", controller.postProducts);
+productsRoutes.patch("/products/:id", controller.patchProductsId);
+productsRoutes.post("/products/:id/archive", controller.postProductsIdArchive);
+productsRoutes.post("/products/:id/image", controller.postProductsIdImage);
+productsRoutes.delete("/products/:id/image", controller.deleteProductsIdImage);

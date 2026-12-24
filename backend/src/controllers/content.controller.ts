@@ -1,6 +1,6 @@
 import { contentListQuerySchema } from "@opencart/shared";
 import { and, desc, eq, ilike, sql } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import { contentPages } from "../db/schema";
@@ -8,7 +8,7 @@ import { recordAudit } from "../lib/audit";
 import { requireRole } from "../middleware/require-role";
 import { contentSchema } from "../validators/content";
 
-export async function getContent(request: FastifyRequest) {
+export async function getContent(request: Request, response: Response) {
   const { status, kind, q } = contentListQuerySchema.parse(request.query);
   const filters = [];
   if (status !== "all") filters.push(eq(contentPages.status, status));
@@ -21,44 +21,46 @@ export async function getContent(request: FastifyRequest) {
     .where(filters.length > 0 ? and(...filters) : undefined)
     .orderBy(desc(contentPages.updatedAt));
 
-  return { items: rows };
+  response.json({ items: rows });
+  return;
 }
 
-export async function getContentId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getContentId(request: Request, response: Response) {
   const { id } = request.params as { id: string };
   const rows = await db
     .select()
     .from(contentPages)
     .where(eq(contentPages.id, id))
     .limit(1);
-  if (!rows[0])
-    return reply.code(404).send({ error: { message: "Page not found" } });
-  return rows[0];
+  if (!rows[0]) {
+    response.status(404).json({ error: { message: "Page not found" } });
+    return;
+  }
+  response.json(rows[0]);
+  return;
 }
 
-export async function postContent(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function postContent(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const input = contentSchema.safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Check the form", issues: input.error.issues },
     });
+    return;
+  }
 
   const clash = await db
     .select({ id: contentPages.id })
     .from(contentPages)
     .where(eq(contentPages.slug, input.data.slug))
     .limit(1);
-  if (clash.length > 0)
-    return reply
-      .code(409)
-      .send({ error: { message: "That slug is already used" } });
+  if (clash.length > 0) {
+    response
+      .status(409)
+      .json({ error: { message: "That slug is already used" } });
+    return;
+  }
 
   const [created] = await db
     .insert(contentPages)
@@ -75,28 +77,30 @@ export async function postContent(
     summary: `Created ${input.data.kind} “${input.data.title}”`,
   });
 
-  return reply.code(201).send(created);
+  response.status(201).json(created);
+  return;
 }
 
-export async function patchContentId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function patchContentId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const { id } = request.params as { id: string };
   const input = contentSchema.partial().safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Check the form", issues: input.error.issues },
     });
+    return;
+  }
 
   const before = await db
     .select()
     .from(contentPages)
     .where(eq(contentPages.id, id))
     .limit(1);
-  if (!before[0])
-    return reply.code(404).send({ error: { message: "Page not found" } });
+  if (!before[0]) {
+    response.status(404).json({ error: { message: "Page not found" } });
+    return;
+  }
 
   const publishedAt =
     input.data.status === "published" && before[0].status !== "published"
@@ -121,21 +125,21 @@ export async function patchContentId(
     },
   });
 
-  return updated;
+  response.json(updated);
+  return;
 }
 
-export async function deleteContentId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function deleteContentId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const { id } = request.params as { id: string };
   const [deleted] = await db
     .delete(contentPages)
     .where(eq(contentPages.id, id))
     .returning({ id: contentPages.id, title: contentPages.title });
-  if (!deleted)
-    return reply.code(404).send({ error: { message: "Page not found" } });
+  if (!deleted) {
+    response.status(404).json({ error: { message: "Page not found" } });
+    return;
+  }
 
   await recordAudit(request, {
     action: "content.delete",
@@ -143,13 +147,15 @@ export async function deleteContentId(
     entityId: id,
     summary: `Deleted “${deleted.title}”`,
   });
-  return { ok: true };
+  response.json({ ok: true });
+  return;
 }
 
-export async function getContentCounts(_request: FastifyRequest) {
+export async function getContentCounts(_request: Request, response: Response) {
   const rows = await db
     .select({ status: contentPages.status, count: sql<number>`count(*)::int` })
     .from(contentPages)
     .groupBy(contentPages.status);
-  return { items: rows };
+  response.json({ items: rows });
+  return;
 }

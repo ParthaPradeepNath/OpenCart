@@ -10,7 +10,7 @@ export const DAILY_TOKEN_CAP = 200_000;
 
 export async function guardLimits(
   userId: string,
-  reply: import("fastify").FastifyReply
+  response: import("express").Response
 ) {
   const since = new Date(Date.now() - HOUR);
   const [hourly] = await db
@@ -21,7 +21,7 @@ export async function guardLimits(
     );
 
   if ((hourly?.count ?? 0) >= RATE_LIMIT) {
-    await reply.code(429).send({
+    response.status(429).json({
       error: {
         message:
           "You've hit the 20 questions per hour limit. Try again shortly.",
@@ -40,7 +40,7 @@ export async function guardLimits(
     .where(gte(aiMessages.createdAt, startOfDay));
 
   if ((daily?.tokens ?? 0) >= DAILY_TOKEN_CAP) {
-    await reply.code(503).send({
+    response.status(503).json({
       error: {
         message:
           "The assistant hit its daily token budget. It resumes tomorrow.",

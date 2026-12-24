@@ -1,12 +1,11 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/discounts.controller";
 
-export async function discountsRoutes(app: FastifyInstance) {
-  app.get("/discounts", controller.getDiscounts);
-  app.post("/discounts", controller.postDiscounts);
-  app.patch("/discounts/:id", controller.patchDiscountsId);
-  app.delete("/discounts/:id", controller.deleteDiscountsId);
-  app.get("/discounts/summary", controller.getDiscountsSummary);
-  app.get("/discounts/available", controller.getDiscountsAvailable);
-}
+export const discountsRoutes = Router();
+discountsRoutes.get("/discounts", controller.getDiscounts);
+discountsRoutes.post("/discounts", controller.postDiscounts);
+discountsRoutes.patch("/discounts/:id", controller.patchDiscountsId);
+discountsRoutes.delete("/discounts/:id", controller.deleteDiscountsId);
+discountsRoutes.get("/discounts/summary", controller.getDiscountsSummary);
+discountsRoutes.get("/discounts/available", controller.getDiscountsAvailable);

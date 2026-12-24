@@ -1,6 +1,6 @@
 import { pageOf, paginationSchema } from "@opencart/shared";
 import { desc, eq, sql } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 import { z } from "zod";
 
 import { db } from "../db/client";
@@ -24,21 +24,21 @@ import {
   taxesSchema,
 } from "../validators/settings";
 
-export async function getSettings(_request: FastifyRequest) {
+export async function getSettings(_request: Request, response: Response) {
   const settings = await readSettings();
-  return settings;
+  response.json(settings);
+  return;
 }
 
-export async function patchSettings(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function patchSettings(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const body = request.body as { section?: string; values?: unknown };
-  if (!body.section || body.values === undefined)
-    return reply
-      .code(422)
-      .send({ error: { message: "section and values are required" } });
+  if (!body.section || body.values === undefined) {
+    response
+      .status(422)
+      .json({ error: { message: "section and values are required" } });
+    return;
+  }
 
   const parsed =
     body.section === "store"
@@ -49,10 +49,12 @@ export async function patchSettings(
           ? taxesSchema.safeParse(body.values)
           : null;
 
-  if (!parsed || !parsed.success)
-    return reply
-      .code(422)
-      .send({ error: { message: "Invalid settings payload" } });
+  if (!parsed || !parsed.success) {
+    response
+      .status(422)
+      .json({ error: { message: "Invalid settings payload" } });
+    return;
+  }
 
   const current = await readSettings();
   const payload =
@@ -81,10 +83,11 @@ export async function patchSettings(
     summary: `Updated ${body.section} settings`,
   });
 
-  return readSettings();
+  response.json(await readSettings());
+  return;
 }
 
-export async function getTeam(_request: FastifyRequest) {
+export async function getTeam(_request: Request, response: Response) {
   const rows = await db
     .select({
       id: user.id,
@@ -95,26 +98,27 @@ export async function getTeam(_request: FastifyRequest) {
     })
     .from(user)
     .orderBy(desc(user.createdAt));
-  return { items: rows };
+  response.json({ items: rows });
+  return;
 }
 
-export async function patchTeamId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner"])) return;
+export async function patchTeamId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner"])) return;
   const { id } = request.params as { id: string };
   const parsed = z
     .object({ role: z.enum(["owner", "admin", "support"]) })
     .safeParse(request.body);
-  if (!parsed.success)
-    return reply
-      .code(422)
-      .send({ error: { message: "Role must be owner, admin or support" } });
+  if (!parsed.success) {
+    response
+      .status(422)
+      .json({ error: { message: "Role must be owner, admin or support" } });
+    return;
+  }
   if (id === request.sessionUser?.id && parsed.data.role !== "owner") {
-    return reply
-      .code(409)
-      .send({ error: { message: "You can’t remove your own owner role" } });
+    response
+      .status(409)
+      .json({ error: { message: "You can’t remove your own owner role" } });
+    return;
   }
 
   const [updated] = await db
@@ -122,8 +126,10 @@ export async function patchTeamId(
     .set({ role: parsed.data.role })
     .where(eq(user.id, id))
     .returning({ id: user.id, name: user.name, role: user.role });
-  if (!updated)
-    return reply.code(404).send({ error: { message: "Teammate not found" } });
+  if (!updated) {
+    response.status(404).json({ error: { message: "Teammate not found" } });
+    return;
+  }
 
   await recordAudit(request, {
     action: "team.role",
@@ -131,10 +137,11 @@ export async function patchTeamId(
     entityId: id,
     summary: `Set ${updated.name} to ${updated.role}`,
   });
-  return updated;
+  response.json(updated);
+  return;
 }
 
-export async function getAudit(request: FastifyRequest) {
+export async function getAudit(request: Request, response: Response) {
   const query = paginationSchema.parse(request.query);
   const [rows, totalRow] = await Promise.all([
     db
@@ -145,14 +152,14 @@ export async function getAudit(request: FastifyRequest) {
       .offset((query.page - 1) * query.pageSize),
     db.select({ count: sql<number>`count(*)::int` }).from(auditLog),
   ]);
-  return pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize);
+  response.json(
+    pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize)
+  );
+  return;
 }
 
-export async function getSettingsExport(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+export async function getSettingsExport(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const [productCount, orderCount, customerCount, invoiceCount, discountCount] =
     await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(products),
@@ -168,7 +175,7 @@ export async function getSettingsExport(
     summary: "Exported store data manifest",
   });
 
-  return {
+  response.json({
     exportedAt: new Date().toISOString(),
     counts: {
       products: productCount[0]?.count ?? 0,
@@ -178,5 +185,6 @@ export async function getSettingsExport(
       discounts: discountCount[0]?.count ?? 0,
     },
     settings: await readSettings(),
-  };
+  });
+  return;
 }

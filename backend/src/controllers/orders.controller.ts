@@ -1,6 +1,6 @@
 import { canTransition, orderListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import {
@@ -16,7 +16,7 @@ import { requireRole } from "../middleware/require-role";
 import { recordRefundTransaction } from "../services/payments.service";
 import { refundSchema, statusUpdateSchema } from "../validators/orders";
 
-export async function getOrders(request: FastifyRequest) {
+export async function getOrders(request: Request, response: Response) {
   const query = orderListQuerySchema.parse(request.query);
   const filters: SQL[] = [];
   if (query.q) {
@@ -68,21 +68,25 @@ export async function getOrders(request: FastifyRequest) {
       .where(where),
   ]);
 
-  return pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize);
+  response.json(
+    pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize)
+  );
+  return;
 }
 
-export async function getOrdersOpenCount(_request: FastifyRequest) {
+export async function getOrdersOpenCount(
+  _request: Request,
+  response: Response
+) {
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(orders)
     .where(sql`${orders.status}::text in ('pending_payment', 'paid')`);
-  return { count: rows[0]?.count ?? 0 };
+  response.json({ count: rows[0]?.count ?? 0 });
+  return;
 }
 
-export async function getOrdersId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getOrdersId(request: Request, response: Response) {
   const { id } = request.params as { id: string };
   const rows = await db
     .select({ order: orders, customer: customers })
@@ -92,8 +96,10 @@ export async function getOrdersId(
     .limit(1);
 
   const row = rows[0];
-  if (!row)
-    return reply.code(404).send({ error: { message: "Order not found" } });
+  if (!row) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
 
   const [items, events, payments] = await Promise.all([
     db.select().from(orderItems).where(eq(orderItems.orderId, id)),
@@ -109,13 +115,14 @@ export async function getOrdersId(
       .orderBy(desc(transactions.createdAt)),
   ]);
 
-  return {
+  response.json({
     ...row.order,
     customer: row.customer,
     items,
     events,
     transactions: payments,
-  };
+  });
+  return;
 }
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -139,29 +146,34 @@ async function restockOrderItems(tx: Transaction, orderId: string) {
 }
 
 export async function patchOrdersIdStatus(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
-  if (!requireRole(request, reply, ["owner", "admin", "support"])) return;
+  if (!requireRole(request, response, ["owner", "admin", "support"])) return;
   const { id } = request.params as { id: string };
   const input = statusUpdateSchema.safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Invalid status update", issues: input.error.issues },
     });
+    return;
+  }
 
   const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   const current = rows[0];
-  if (!current)
-    return reply.code(404).send({ error: { message: "Order not found" } });
+  if (!current) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
 
   const next = input.data.status;
   if (next !== current.status && !canTransition(current.status, next)) {
-    return reply.code(409).send({
+    response.status(409).json({
       error: {
         message: `Can't move an order from ${current.status} to ${next}`,
       },
     });
+    return;
   }
 
   const now = new Date();
@@ -213,29 +225,35 @@ export async function patchOrdersIdStatus(
     payload: { from: current.status, to: next },
   });
 
-  return updated;
+  response.json(updated);
+  return;
 }
 
 export async function patchOrdersIdRefund(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
-  if (!requireRole(request, reply, ["owner", "admin"])) return;
+  if (!requireRole(request, response, ["owner", "admin"])) return;
   const { id } = request.params as { id: string };
   const input = refundSchema.safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: { message: "Invalid refund", issues: input.error.issues },
     });
+    return;
+  }
 
   const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   const current = rows[0];
-  if (!current)
-    return reply.code(404).send({ error: { message: "Order not found" } });
+  if (!current) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
   if (current.paymentStatus === "refunded") {
-    return reply
-      .code(409)
-      .send({ error: { message: "This order is already refunded" } });
+    response
+      .status(409)
+      .json({ error: { message: "This order is already refunded" } });
+    return;
   }
 
   const refundedRows = await db
@@ -248,11 +266,12 @@ export async function patchOrdersIdRefund(
     );
   const alreadyRefunded = Number(refundedRows[0]?.amount ?? 0);
   if (alreadyRefunded + input.data.amountCents > current.totalCents) {
-    return reply.code(422).send({
+    response.status(422).json({
       error: {
         message: `You can refund up to ${((current.totalCents - alreadyRefunded) / 100).toFixed(2)} more on this order`,
       },
     });
+    return;
   }
 
   const full = alreadyRefunded + input.data.amountCents >= current.totalCents;
@@ -304,5 +323,6 @@ export async function patchOrdersIdRefund(
     },
   });
 
-  return updated;
+  response.json(updated);
+  return;
 }

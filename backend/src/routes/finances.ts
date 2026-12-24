@@ -1,12 +1,11 @@
-import type { FastifyInstance } from "fastify";
+import { Router } from "express";
 
 import * as controller from "../controllers/finances.controller";
 
-export async function financesRoutes(app: FastifyInstance) {
-  app.get("/invoices", controller.getInvoices);
-  app.get("/invoices/:id", controller.getInvoicesId);
-  app.get("/transactions", controller.getTransactions);
-  app.get("/reports/sales", controller.getReportsSales);
-  app.get("/finances/summary", controller.getFinancesSummary);
-  app.get("/finances/tax", controller.getFinancesTax);
-}
+export const financesRoutes = Router();
+financesRoutes.get("/invoices", controller.getInvoices);
+financesRoutes.get("/invoices/:id", controller.getInvoicesId);
+financesRoutes.get("/transactions", controller.getTransactions);
+financesRoutes.get("/reports/sales", controller.getReportsSales);
+financesRoutes.get("/finances/summary", controller.getFinancesSummary);
+financesRoutes.get("/finances/tax", controller.getFinancesTax);

@@ -1,5 +1,5 @@
 import { fromNodeHeaders } from "better-auth/node";
-import type { FastifyInstance } from "fastify";
+import type { NextFunction, Request, Response } from "express";
 
 import { auth } from "../auth";
 import { BUYER_ROLE } from "../constants/roles";
@@ -13,25 +13,35 @@ const PUBLIC_PREFIXES = [
 ];
 const BUYER_PREFIXES = ["/api/account", "/api/me"];
 
-export function registerSessionMiddleware(app: FastifyInstance) {
-  app.addHook("onRequest", async (request, reply) => {
-    const url = request.url;
-    if (!url.startsWith("/api/")) return;
-    if (PUBLIC_PREFIXES.some((prefix) => url.startsWith(prefix))) return;
+export function sessionMiddleware() {
+  return async (request: Request, response: Response, next: NextFunction) => {
+    const url = request.originalUrl;
+    if (!url.startsWith("/api/")) return next();
+    if (PUBLIC_PREFIXES.some((prefix) => url.startsWith(prefix))) return next();
 
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(request.headers),
-    });
-    if (!session) {
-      return reply.code(401).send({ error: { message: "Not signed in" } });
-    }
-    request.sessionUser = session.user as SessionUser;
-
-    const buyerOnly = request.sessionUser.role === BUYER_ROLE;
-    if (buyerOnly && !BUYER_PREFIXES.some((prefix) => url.startsWith(prefix))) {
-      return reply.code(403).send({
-        error: { message: "This account can only use the buyer portal" },
+    try {
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(request.headers),
       });
+      if (!session) {
+        response.status(401).json({ error: { message: "Not signed in" } });
+        return;
+      }
+      request.sessionUser = session.user as SessionUser;
+
+      const buyerOnly = request.sessionUser.role === BUYER_ROLE;
+      if (
+        buyerOnly &&
+        !BUYER_PREFIXES.some((prefix) => url.startsWith(prefix))
+      ) {
+        response.status(403).json({
+          error: { message: "This account can only use the buyer portal" },
+        });
+        return;
+      }
+      next();
+    } catch (error) {
+      next(error);
     }
-  });
+  };
 }

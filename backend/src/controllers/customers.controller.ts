@@ -1,6 +1,6 @@
 import { customerListQuerySchema, pageOf } from "@opencart/shared";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import { customers, orders } from "../db/schema";
@@ -10,7 +10,7 @@ import { requireRole } from "../middleware/require-role";
 import { PUBLIC_EMAIL } from "../services/customers.service";
 import { updateSchema } from "../validators/customers";
 
-export async function getCustomers(request: FastifyRequest) {
+export async function getCustomers(request: Request, response: Response) {
   const query = customerListQuerySchema.parse(request.query);
   const filters = query;
 
@@ -56,13 +56,13 @@ export async function getCustomers(request: FastifyRequest) {
     .from(customers)
     .where(clause);
 
-  return pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize);
+  response.json(
+    pageOf(rows, totalRow[0]?.count ?? 0, query.page, query.pageSize)
+  );
+  return;
 }
 
-export async function getCustomersId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getCustomersId(request: Request, response: Response) {
   const { id } = request.params as { id: string };
   const rows = await db
     .select()
@@ -70,8 +70,10 @@ export async function getCustomersId(
     .where(eq(customers.id, id))
     .limit(1);
   const customer = rows[0];
-  if (!customer)
-    return reply.code(404).send({ error: { message: "Customer not found" } });
+  if (!customer) {
+    response.status(404).json({ error: { message: "Customer not found" } });
+    return;
+  }
 
   const history = await db
     .select({
@@ -100,7 +102,7 @@ export async function getCustomersId(
     if (!addresses.has(key)) addresses.set(key, order.shippingAddress);
   }
 
-  return {
+  response.json({
     ...customer,
     orders: history,
     stats: {
@@ -112,31 +114,33 @@ export async function getCustomersId(
       lastOrderAt: history[0]?.createdAt ?? null,
     },
     addresses: [...addresses.values()],
-  };
+  });
+  return;
 }
 
-export async function patchCustomersId(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
-  if (!requireRole(request, reply, ["owner", "admin", "support"])) return;
+export async function patchCustomersId(request: Request, response: Response) {
+  if (!requireRole(request, response, ["owner", "admin", "support"])) return;
   const { id } = request.params as { id: string };
   const input = updateSchema.safeParse(request.body);
-  if (!input.success)
-    return reply.code(422).send({
+  if (!input.success) {
+    response.status(422).json({
       error: {
         message: "Invalid customer update",
         issues: input.error.issues,
       },
     });
+    return;
+  }
 
   const [updated] = await db
     .update(customers)
     .set(input.data)
     .where(eq(customers.id, id))
     .returning();
-  if (!updated)
-    return reply.code(404).send({ error: { message: "Customer not found" } });
+  if (!updated) {
+    response.status(404).json({ error: { message: "Customer not found" } });
+    return;
+  }
   await recordAudit(request, {
     action: "customer.update",
     entity: "customer",
@@ -144,14 +148,15 @@ export async function patchCustomersId(
     summary: `Updated ${updated.name}`,
     payload: input.data as Record<string, unknown>,
   });
-  return updated;
+  response.json(updated);
+  return;
 }
 
 export async function postCustomersIdAnonymise(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
-  if (!requireRole(request, reply, ["owner"])) return;
+  if (!requireRole(request, response, ["owner"])) return;
   const { id } = request.params as { id: string };
   const rows = await db
     .select()
@@ -159,12 +164,16 @@ export async function postCustomersIdAnonymise(
     .where(eq(customers.id, id))
     .limit(1);
   const customer = rows[0];
-  if (!customer)
-    return reply.code(404).send({ error: { message: "Customer not found" } });
-  if (customer.anonymisedAt)
-    return reply
-      .code(409)
-      .send({ error: { message: "This customer is already anonymised" } });
+  if (!customer) {
+    response.status(404).json({ error: { message: "Customer not found" } });
+    return;
+  }
+  if (customer.anonymisedAt) {
+    response
+      .status(409)
+      .json({ error: { message: "This customer is already anonymised" } });
+    return;
+  }
 
   const [updated] = await db
     .update(customers)
@@ -186,5 +195,6 @@ export async function postCustomersIdAnonymise(
     summary: `Anonymised customer ${customer.email}`,
   });
 
-  return updated;
+  response.json(updated);
+  return;
 }

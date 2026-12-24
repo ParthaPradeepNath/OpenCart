@@ -19,7 +19,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import {
@@ -62,7 +62,7 @@ import {
 } from "../utils/order-number";
 import { catalogQuerySchema, couponValidateSchema } from "../validators/store";
 
-export async function getStoreCatalog(request: FastifyRequest) {
+export async function getStoreCatalog(request: Request, response: Response) {
   const query = catalogQuerySchema.parse(request.query);
   const perPage = query.limit;
   const page = query.page;
@@ -145,7 +145,7 @@ export async function getStoreCatalog(request: FastifyRequest) {
   const total = Number(countRow[0]?.total ?? 0);
   const facets = facetRow[0];
 
-  return {
+  response.json({
     categories: categoryRows.map((row) => {
       const { imageUrl, imageSrcSet } = imageFields(row.imageKey);
       return {
@@ -169,12 +169,13 @@ export async function getStoreCatalog(request: FastifyRequest) {
       inStockCount: Number(facets?.inStockCount ?? 0),
       topRatedCount: Number(facets?.topRatedCount ?? 0),
     },
-  };
+  });
+  return;
 }
 
 export async function getStoreProductsSlug(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const { slug } = request.params as { slug: string };
   const [row] = await db
@@ -183,8 +184,10 @@ export async function getStoreProductsSlug(
     .leftJoin(categories, eq(categories.id, products.categoryId))
     .where(and(eq(products.slug, slug), eq(products.status, "active")))
     .limit(1);
-  if (!row)
-    return reply.code(404).send({ error: { message: "Product not found" } });
+  if (!row) {
+    response.status(404).json({ error: { message: "Product not found" } });
+    return;
+  }
 
   const relatedRows = row.categorySlug
     ? await db
@@ -202,20 +205,23 @@ export async function getStoreProductsSlug(
         .limit(4)
     : [];
 
-  return { ...toProduct(row), related: relatedRows.map(toProduct) };
+  response.json({ ...toProduct(row), related: relatedRows.map(toProduct) });
+  return;
 }
 
 export async function postStoreCouponsValidate(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const parsed = couponValidateSchema.safeParse(request.body ?? {});
-  if (!parsed.success)
-    return reply.code(422).send({
+  if (!parsed.success) {
+    response.status(422).json({
       error: {
         message: parsed.error.issues[0]?.message ?? "Check the discount code",
       },
     });
+    return;
+  }
   const code = parsed.data.code;
   const subtotalCents = parsed.data.subtotalCents;
 
@@ -238,21 +244,20 @@ export async function postStoreCouponsValidate(
         freeShipping: false,
       };
 
-  return result;
+  response.json(result);
+  return;
 }
 
-export async function postStoreOrders(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function postStoreOrders(request: Request, response: Response) {
   const parsed = checkoutSchema.safeParse(request.body);
   if (!parsed.success) {
-    return reply.code(422).send({
+    response.status(422).json({
       error: {
         message:
           parsed.error.issues[0]?.message ?? "Check the checkout details",
       },
     });
+    return;
   }
   const input = parsed.data;
 
@@ -261,7 +266,7 @@ export async function postStoreOrders(
     if (cached && cached.expiresAt > Date.now()) {
       const existing = await orderView(cached.orderNo);
       if (existing) {
-        return reply.code(201).send({
+        response.status(201).json({
           orderNo: publicOrderNo(existing.orderNo),
           token: cached.token,
           status: existing.status,
@@ -275,6 +280,7 @@ export async function postStoreOrders(
           itemCount: existing.items.reduce((sum, item) => sum + item.qty, 0),
           discountCode: null,
         } satisfies CheckoutResult);
+        return;
       }
     }
   }
@@ -292,10 +298,12 @@ export async function postStoreOrders(
     })
     .from(products)
     .where(and(inArray(products.id, ids), eq(products.status, "active")));
-  if (rows.length === 0)
-    return reply
-      .code(422)
-      .send({ error: { message: "Those products are no longer available" } });
+  if (rows.length === 0) {
+    response
+      .status(422)
+      .json({ error: { message: "Those products are no longer available" } });
+    return;
+  }
 
   const byId = new Map(rows.map((row) => [row.id, row]));
   const lines = input.items
@@ -308,18 +316,20 @@ export async function postStoreOrders(
         line !== null
     );
   if (lines.length !== input.items.length) {
-    return reply.code(422).send({
+    response.status(422).json({
       error: { message: "One of those products is no longer available" },
     });
+    return;
   }
 
   const soldOut = lines.find((line) => line.product.stock < line.qty);
   if (soldOut) {
-    return reply.code(409).send({
+    response.status(409).json({
       error: {
         message: `${soldOut.product.name} only has ${soldOut.product.stock} left`,
       },
     });
+    return;
   }
 
   const subtotalCents = lines.reduce(
@@ -332,8 +342,10 @@ export async function postStoreOrders(
 
   if (input.discountCode) {
     const outcome = await evaluateCoupon(input.discountCode, subtotalCents);
-    if (!outcome.valid)
-      return reply.code(422).send({ error: { message: outcome.message } });
+    if (!outcome.valid) {
+      response.status(422).json({ error: { message: outcome.message } });
+      return;
+    }
     appliedCode = outcome.code;
     discountCents = outcome.discountCents;
     if (outcome.freeShipping) shippingCents = 0;
@@ -463,7 +475,7 @@ export async function postStoreOrders(
     });
   }
 
-  const response: CheckoutResult = {
+  const checkoutResult: CheckoutResult = {
     orderNo: publicOrderNo(result.orderNo),
     token,
     status: "pending_payment",
@@ -477,12 +489,13 @@ export async function postStoreOrders(
     itemCount: lines.reduce((sum, line) => sum + line.qty, 0),
     discountCode: appliedCode,
   };
-  return reply.code(201).send(response);
+  response.status(201).json(checkoutResult);
+  return;
 }
 
 export async function postStoreOrdersOrderNoPay(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const orderNo = normalizeOrderNo(
     (request.params as { orderNo: string }).orderNo
@@ -491,10 +504,12 @@ export async function postStoreOrdersOrderNoPay(
   const method = PAYMENT_METHODS.includes(body?.method as PaymentMethod)
     ? (body?.method as PaymentMethod)
     : null;
-  if (!method)
-    return reply
-      .code(422)
-      .send({ error: { message: "Choose how you want to pay" } });
+  if (!method) {
+    response
+      .status(422)
+      .json({ error: { message: "Choose how you want to pay" } });
+    return;
+  }
 
   const [order] = await db
     .select({
@@ -505,24 +520,28 @@ export async function postStoreOrdersOrderNoPay(
     .from(orders)
     .where(eq(orders.orderNo, orderNo))
     .limit(1);
-  if (!order)
-    return reply.code(404).send({ error: { message: "Order not found" } });
+  if (!order) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
 
   if (
     !matchesOrderToken(orderNo, body?.token) &&
     !(await viewableOrder(request, orderNo))
   ) {
-    return reply
-      .code(403)
-      .send({ error: { message: "That payment link has expired" } });
+    response
+      .status(403)
+      .json({ error: { message: "That payment link has expired" } });
+    return;
   }
   if (order.status === "cancelled" || order.status === "refunded") {
-    return reply
-      .code(409)
-      .send({ error: { message: "This order can no longer be paid" } });
+    response
+      .status(409)
+      .json({ error: { message: "This order can no longer be paid" } });
+    return;
   }
   if (order.status !== "pending_payment") {
-    return orderView(orderNo);
+    response.json(await orderView(orderNo));
   }
 
   await db.transaction(async (tx) => {
@@ -585,45 +604,48 @@ export async function postStoreOrdersOrderNoPay(
     });
   });
 
-  return orderView(orderNo);
+  response.json(await orderView(orderNo));
+  return;
 }
 
 export async function getStoreOrdersOrderNo(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const orderNo = normalizeOrderNo(
     (request.params as { orderNo: string }).orderNo
   );
   const view = await viewableOrder(request, orderNo);
-  if (!view)
-    return reply.code(404).send({ error: { message: "Order not found" } });
-  return view;
+  if (!view) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
+  response.json(view);
+  return;
 }
 
-export async function getStoreTaxes(_request: FastifyRequest) {
+export async function getStoreTaxes(_request: Request, response: Response) {
   const settings = await readSettings();
   const country = "India";
-  return {
+  response.json({
     country,
     region: taxRegionFor(country),
     rate: taxRateFor(settings.taxes, country),
-  };
+  });
+  return;
 }
 
-export async function getStorePages(_request: FastifyRequest) {
+export async function getStorePages(_request: Request, response: Response) {
   const rows = await db
     .select({ title: contentPages.title, slug: contentPages.slug })
     .from(contentPages)
     .where(eq(contentPages.status, "published"))
     .orderBy(asc(contentPages.title));
-  return { pages: rows };
+  response.json({ pages: rows });
+  return;
 }
 
-export async function getStorePagesSlug(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getStorePagesSlug(request: Request, response: Response) {
   const { slug } = request.params as { slug: string };
   const [page] = await db
     .select({
@@ -638,29 +660,34 @@ export async function getStorePagesSlug(
       and(eq(contentPages.slug, slug), eq(contentPages.status, "published"))
     )
     .limit(1);
-  if (!page)
-    return reply.code(404).send({ error: { message: "Page not found" } });
-  return { ...page, updatedAt: page.updatedAt.toISOString() };
+  if (!page) {
+    response.status(404).json({ error: { message: "Page not found" } });
+    return;
+  }
+  response.json({ ...page, updatedAt: page.updatedAt.toISOString() });
+  return;
 }
 
 export async function postStoreNewsletter(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const body = request.body as { email?: string } | undefined;
   const email = body?.email?.trim().toLowerCase() ?? "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return reply.code(422).send({ error: { message: "Enter a valid email" } });
+    response.status(422).json({ error: { message: "Enter a valid email" } });
+    return;
   }
   newsletterSignups.set(email, new Date().toISOString());
-  return { ok: true, email };
+  response.json({ ok: true, email });
+  return;
 }
 
 const newsletterSignups = new Map<string, string>();
 
 export async function getStoreProductReviews(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const { slug } = request.params as { slug: string };
   const [product] = await db
@@ -668,8 +695,10 @@ export async function getStoreProductReviews(
     .from(products)
     .where(and(eq(products.slug, slug), eq(products.status, "active")))
     .limit(1);
-  if (!product)
-    return reply.code(404).send({ error: { message: "Product not found" } });
+  if (!product) {
+    response.status(404).json({ error: { message: "Product not found" } });
+    return;
+  }
 
   const [rows, counts] = await Promise.all([
     db
@@ -704,7 +733,7 @@ export async function getStoreProductReviews(
   );
   const average = count === 0 ? 0 : Math.round((total / count) * 10) / 10;
 
-  return {
+  response.json({
     summary: {
       average,
       count,
@@ -727,5 +756,6 @@ export async function getStoreProductReviews(
         createdAt: row.createdAt.toISOString(),
       };
     }),
-  };
+  });
+  return;
 }

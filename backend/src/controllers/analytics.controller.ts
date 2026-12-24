@@ -1,13 +1,16 @@
 import { dateRangeQuerySchema } from "@opencart/shared";
 import { and, gte, lte, sql } from "drizzle-orm";
-import type { FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import { dailyMetrics } from "../db/schema";
 import { resolveWindow } from "../services/finances.service";
 import { rows } from "../utils/sql";
 
-export async function getAnalyticsTraffic(request: FastifyRequest) {
+export async function getAnalyticsTraffic(
+  request: Request,
+  response: Response
+) {
   const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
@@ -65,7 +68,7 @@ export async function getAnalyticsTraffic(request: FastifyRequest) {
         `)
   );
 
-  return {
+  response.json({
     window,
     series: current,
     totals,
@@ -76,10 +79,11 @@ export async function getAnalyticsTraffic(request: FastifyRequest) {
       orders: 0,
     },
     channels,
-  };
+  });
+  return;
 }
 
-export async function getAnalyticsFunnel(request: FastifyRequest) {
+export async function getAnalyticsFunnel(request: Request, response: Response) {
   const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
@@ -107,7 +111,7 @@ export async function getAnalyticsFunnel(request: FastifyRequest) {
   const visitors = metricRow[0]?.visitors ?? 0;
   const clicks = metricRow[0]?.clicks ?? 0;
 
-  return {
+  response.json({
     window,
     stages: [
       { key: "visits", label: "Visits", count: visitors, source: "analytics" },
@@ -131,10 +135,14 @@ export async function getAnalyticsFunnel(request: FastifyRequest) {
         source: "orders",
       },
     ],
-  };
+  });
+  return;
 }
 
-export async function getAnalyticsCohorts(_request: FastifyRequest) {
+export async function getAnalyticsCohorts(
+  _request: Request,
+  response: Response
+) {
   const cohorts = rows<{
     cohort: string;
     customers: number;
@@ -167,7 +175,7 @@ export async function getAnalyticsCohorts(_request: FastifyRequest) {
         `)
   );
 
-  return {
+  response.json({
     items: cohorts.map((row) => ({
       cohort: row.cohort,
       customers: row.customers,
@@ -179,14 +187,18 @@ export async function getAnalyticsCohorts(_request: FastifyRequest) {
       revenueCents: row.revenue,
       orders: row.orders,
     })),
-  };
+  });
+  return;
 }
 
-export async function getAnalyticsTopProducts(request: FastifyRequest) {
+export async function getAnalyticsTopProducts(
+  request: Request,
+  response: Response
+) {
   const { preset, from, to } = dateRangeQuerySchema.parse(request.query);
   const window = resolveWindow(preset, from, to);
 
-  return {
+  response.json({
     items: rows<{
       id: string;
       name: string;
@@ -207,5 +219,6 @@ export async function getAnalyticsTopProducts(request: FastifyRequest) {
             limit 8
           `)
     ),
-  };
+  });
+  return;
 }

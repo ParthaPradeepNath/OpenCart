@@ -1,7 +1,7 @@
 import type { ProductReview, SavedAddress } from "@opencart/shared";
 import { addressInputSchema, reviewInputSchema } from "@opencart/shared";
 import { and, desc, eq, sql } from "drizzle-orm";
-import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import {
@@ -21,15 +21,17 @@ import {
 } from "../services/account.service";
 import { wishlistItemSchema, wishlistMergeSchema } from "../validators/account";
 
-export async function getAccount(request: FastifyRequest, reply: FastifyReply) {
+export async function getAccount(request: Request, response: Response) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const { customer, rows, spend, open } = await loadAccount(sessionUser);
   const wishlist = customer ? await wishlistFor(customer.id) : [];
 
-  return {
+  response.json({
     user: {
       id: sessionUser.id,
       name: sessionUser.name,
@@ -53,16 +55,16 @@ export async function getAccount(request: FastifyRequest, reply: FastifyReply) {
       lifetimeCents: spend,
       openCount: open,
     },
-  };
+  });
+  return;
 }
 
-export async function patchAccount(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function patchAccount(request: Request, response: Response) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const body = (request.body ?? {}) as {
     name?: string;
@@ -75,19 +77,23 @@ export async function patchAccount(
     typeof body.emailOptIn === "boolean" ? body.emailOptIn : undefined;
 
   if (name !== undefined && name.length < 2) {
-    return reply.code(422).send({ error: { message: "Enter your full name" } });
+    response.status(422).json({ error: { message: "Enter your full name" } });
+    return;
   }
   if (phone !== undefined && phone.length > 30) {
-    return reply
-      .code(422)
-      .send({ error: { message: "That phone number is too long" } });
+    response
+      .status(422)
+      .json({ error: { message: "That phone number is too long" } });
+    return;
   }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   if (name !== undefined) {
     await db
@@ -119,7 +125,7 @@ export async function patchAccount(
     name: name ?? sessionUser.name,
   });
 
-  return {
+  response.json({
     user: {
       id: sessionUser.id,
       name: name ?? sessionUser.name,
@@ -143,26 +149,30 @@ export async function patchAccount(
       lifetimeCents: spend,
       openCount: open,
     },
-  };
+  });
+  return;
 }
 
 export async function postAccountWishlist(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply
-      .code(401)
-      .send({ error: { message: "Sign in to save favourites" } });
+  if (!sessionUser) {
+    response
+      .status(401)
+      .json({ error: { message: "Sign in to save favourites" } });
+    return;
+  }
 
   const parsed = wishlistItemSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return reply.code(422).send({
+    response.status(422).json({
       error: {
         message: parsed.error.issues[0]?.message ?? "Pick a product to save",
       },
     });
+    return;
   }
   const productId = parsed.data.productId;
 
@@ -171,40 +181,49 @@ export async function postAccountWishlist(
     .from(products)
     .where(eq(products.id, productId))
     .limit(1);
-  if (!product)
-    return reply
-      .code(404)
-      .send({ error: { message: "That product is no longer listed" } });
+  if (!product) {
+    response
+      .status(404)
+      .json({ error: { message: "That product is no longer listed" } });
+    return;
+  }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
   await db
     .insert(wishlistItems)
     .values({ customerId: customer.id, productId })
     .onConflictDoNothing();
 
-  return { wishlist: await wishlistFor(customer.id) };
+  response.json({ wishlist: await wishlistFor(customer.id) });
+  return;
 }
 
 export async function deleteAccountWishlistProductId(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply
-      .code(401)
-      .send({ error: { message: "Sign in to save favourites" } });
+  if (!sessionUser) {
+    response
+      .status(401)
+      .json({ error: { message: "Sign in to save favourites" } });
+    return;
+  }
 
   const productId = (request.params as { productId: string }).productId;
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
   await db
     .delete(wishlistItems)
     .where(
@@ -214,32 +233,38 @@ export async function deleteAccountWishlistProductId(
       )
     );
 
-  return { wishlist: await wishlistFor(customer.id) };
+  response.json({ wishlist: await wishlistFor(customer.id) });
+  return;
 }
 
 export async function postAccountWishlistMerge(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply
-      .code(401)
-      .send({ error: { message: "Sign in to save favourites" } });
+  if (!sessionUser) {
+    response
+      .status(401)
+      .json({ error: { message: "Sign in to save favourites" } });
+    return;
+  }
 
   const parsed = wishlistMergeSchema.safeParse(request.body ?? {});
   if (!parsed.success) {
-    return reply
-      .code(422)
-      .send({ error: { message: "Invalid wishlist payload" } });
+    response
+      .status(422)
+      .json({ error: { message: "Invalid wishlist payload" } });
+    return;
   }
   const ids = parsed.data.productIds;
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   if (ids.length > 0) {
     const known = await db.select({ id: products.id }).from(products);
@@ -253,33 +278,36 @@ export async function postAccountWishlistMerge(
   }
 
   const saved = await wishlistFor(customer.id);
-  return {
+  response.json({
     wishlist: saved.sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
     ),
-  };
+  });
+  return;
 }
 
-export async function getAccountWishlist(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function getAccountWishlist(request: Request, response: Response) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply
-      .code(401)
-      .send({ error: { message: "Sign in to see favourites" } });
+  if (!sessionUser) {
+    response
+      .status(401)
+      .json({ error: { message: "Sign in to see favourites" } });
+    return;
+  }
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
   const saved = await wishlistFor(customer.id);
-  return {
+  response.json({
     wishlist: saved.sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
     ),
-  };
+  });
+  return;
 }
 
 async function addressList(customerId: string): Promise<SavedAddress[]> {
@@ -304,43 +332,54 @@ async function addressList(customerId: string): Promise<SavedAddress[]> {
 }
 
 export async function getAccountAddresses(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
-  return { items: await addressList(customer.id) };
+  response.json({ items: await addressList(customer.id) });
+  return;
 }
 
 export async function postAccountAddresses(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const parsed = addressInputSchema.safeParse(request.body ?? {});
-  if (!parsed.success)
-    return reply.code(422).send({
+  if (!parsed.success) {
+    response.status(422).json({
       error: {
         message: parsed.error.issues[0]?.message ?? "Check the address",
       },
     });
+    return;
+  }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   await db.transaction(async (tx) => {
     if (parsed.data.isDefault)
@@ -355,39 +394,48 @@ export async function postAccountAddresses(
     });
   });
 
-  return reply.code(201).send({ items: await addressList(customer.id) });
+  response.status(201).json({ items: await addressList(customer.id) });
+  return;
 }
 
 export async function patchAccountAddressesId(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const { id } = request.params as { id: string };
   const parsed = addressInputSchema.partial().safeParse(request.body ?? {});
-  if (!parsed.success)
-    return reply.code(422).send({
+  if (!parsed.success) {
+    response.status(422).json({
       error: {
         message: parsed.error.issues[0]?.message ?? "Check the address",
       },
     });
+    return;
+  }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   const existing = await db
     .select({ id: addresses.id })
     .from(addresses)
     .where(and(eq(addresses.id, id), eq(addresses.customerId, customer.id)))
     .limit(1);
-  if (!existing[0])
-    return reply.code(404).send({ error: { message: "Address not found" } });
+  if (!existing[0]) {
+    response.status(404).json({ error: { message: "Address not found" } });
+    return;
+  }
 
   await db.transaction(async (tx) => {
     if (parsed.data.isDefault)
@@ -401,32 +449,40 @@ export async function patchAccountAddressesId(
       .where(eq(addresses.id, id));
   });
 
-  return { items: await addressList(customer.id) };
+  response.json({ items: await addressList(customer.id) });
+  return;
 }
 
 export async function deleteAccountAddressesId(
-  request: FastifyRequest,
-  reply: FastifyReply
+  request: Request,
+  response: Response
 ) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply.code(401).send({ error: { message: "Not signed in" } });
+  if (!sessionUser) {
+    response.status(401).json({ error: { message: "Not signed in" } });
+    return;
+  }
 
   const { id } = request.params as { id: string };
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   const [deleted] = await db
     .delete(addresses)
     .where(and(eq(addresses.id, id), eq(addresses.customerId, customer.id)))
     .returning({ id: addresses.id });
-  if (!deleted)
-    return reply.code(404).send({ error: { message: "Address not found" } });
+  if (!deleted) {
+    response.status(404).json({ error: { message: "Address not found" } });
+    return;
+  }
 
-  return { items: await addressList(customer.id) };
+  response.json({ items: await addressList(customer.id) });
+  return;
 }
 
 function publicAuthor(name: string) {
@@ -436,39 +492,44 @@ function publicAuthor(name: string) {
   return last ? `${first} ${last[0]}.` : first;
 }
 
-export async function postAccountReviews(
-  request: FastifyRequest,
-  reply: FastifyReply
-) {
+export async function postAccountReviews(request: Request, response: Response) {
   const sessionUser = request.sessionUser;
-  if (!sessionUser)
-    return reply
-      .code(401)
-      .send({ error: { message: "Sign in to write a review" } });
+  if (!sessionUser) {
+    response
+      .status(401)
+      .json({ error: { message: "Sign in to write a review" } });
+    return;
+  }
 
   const parsed = reviewInputSchema.safeParse(request.body ?? {});
-  if (!parsed.success)
-    return reply.code(422).send({
+  if (!parsed.success) {
+    response.status(422).json({
       error: {
         message: parsed.error.issues[0]?.message ?? "Check your review",
       },
     });
+    return;
+  }
 
   const [product] = await db
     .select({ id: products.id, name: products.name })
     .from(products)
     .where(eq(products.id, parsed.data.productId))
     .limit(1);
-  if (!product)
-    return reply
-      .code(404)
-      .send({ error: { message: "That product is no longer listed" } });
+  if (!product) {
+    response
+      .status(404)
+      .json({ error: { message: "That product is no longer listed" } });
+    return;
+  }
 
   const customer = await ensureCustomer(sessionUser);
-  if (!customer)
-    return reply
-      .code(500)
-      .send({ error: { message: "Couldn’t load your customer record" } });
+  if (!customer) {
+    response
+      .status(500)
+      .json({ error: { message: "Couldn’t load your customer record" } });
+    return;
+  }
 
   const [purchase] = await db
     .select({ id: orderItems.id })
@@ -525,5 +586,6 @@ export async function postAccountReviews(
     createdAt: saved!.createdAt.toISOString(),
   };
 
-  return { review, rating: average };
+  response.json({ review, rating: average });
+  return;
 }
