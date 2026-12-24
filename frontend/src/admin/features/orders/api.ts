@@ -52,6 +52,20 @@ export function useUpdateOrderStatus(id: string) {
   });
 }
 
+export function useCollectCash(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<OrderDetail>(`/api/orders/${id}/collect-cash`, {}),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["orders"] });
+      void client.invalidateQueries({ queryKey: ["dashboard"] });
+      void client.invalidateQueries({ queryKey: ["invoices"] });
+      void client.invalidateQueries({ queryKey: ["finances"] });
+    },
+  });
+}
+
 export function useRefundOrder(id: string) {
   const client = useQueryClient();
   return useMutation({

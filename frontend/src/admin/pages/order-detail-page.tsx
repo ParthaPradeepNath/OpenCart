@@ -1,22 +1,36 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { formatCents, ORDER_STATUS_LABEL } from "@opencart/shared";
-import { toast } from "@/lib/toast";
+import {
+  formatCents,
+  ORDER_STATUS_LABEL,
+  PAYMENT_METHOD_LABEL,
+} from "@opencart/shared";
 
-import { ArrowLeft, CreditCard, Truck, Users } from "@/admin/components/common/icons";
+import {
+  ArrowLeft,
+  Banknote2,
+  CreditCard,
+  Truck,
+  Users,
+} from "@/admin/components/common/icons";
 import { Avatar } from "@/admin/components/ui/avatar";
 import { StatusBadge } from "@/admin/components/ui/badge";
 import { Button } from "@/admin/components/ui/button";
 import { Card } from "@/admin/components/ui/card";
 import { Skeleton } from "@/admin/components/ui/skeleton";
-import { useOrder, useUpdateOrderStatus } from "@/admin/features/orders/api";
+import {
+  useCollectCash,
+  useOrder,
+  useUpdateOrderStatus,
+} from "@/admin/features/orders/api";
 import {
   RefundDialog,
   ShipDialog,
 } from "@/admin/features/orders/components/order-dialogs";
-import { cn } from "@/utils/cn";
 import { formatDate, formatNumber } from "@/admin/utils/format";
+import { toast } from "@/lib/toast";
+import { cn } from "@/utils/cn";
 
 const EVENT_TONE: Record<string, string> = {
   "order.created": "bg-primary",
@@ -32,6 +46,7 @@ export function OrderDetailPage() {
   const navigate = useNavigate();
   const { data: order, isLoading, isError, refetch } = useOrder(id);
   const updateStatus = useUpdateOrderStatus(id ?? "");
+  const collectCash = useCollectCash(id ?? "");
   const [shipOpen, setShipOpen] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
 
@@ -43,6 +58,18 @@ export function OrderDetailPage() {
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Couldn’t update the order"
+      );
+    }
+  };
+
+  const collectCashNow = async () => {
+    if (!order) return;
+    try {
+      await collectCash.mutateAsync();
+      toast.success(`Cash collected for ${order.orderNo}`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Couldn’t record the payment"
       );
     }
   };
@@ -78,6 +105,10 @@ export function OrderDetailPage() {
   const canRefund =
     order.paymentStatus === "paid" ||
     order.paymentStatus === "partially_refunded";
+  const canCollectCash =
+    order.paymentMethod === "cod" &&
+    order.paymentStatus === "pending" &&
+    ["paid", "shipped", "delivered"].includes(order.status);
 
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6">
@@ -115,6 +146,18 @@ export function OrderDetailPage() {
           >
             Print packing slip
           </Button>
+          {canCollectCash ? (
+            <Button
+              variant="primary"
+              size="sm"
+              className="h-9 gap-1.5"
+              onClick={() => void collectCashNow()}
+              disabled={collectCash.isPending}
+            >
+              <Banknote2 className="size-4" />
+              Mark cash collected
+            </Button>
+          ) : null}
           {canRefund ? (
             <Button
               variant="secondary"
@@ -344,11 +387,28 @@ export function OrderDetailPage() {
                 <StatusBadge status={order.paymentStatus} />
               </div>
               <div className="flex items-center justify-between text-[12.5px]">
+                <span className="text-muted-foreground">Method</span>
+                <span>
+                  {order.paymentMethod
+                    ? PAYMENT_METHOD_LABEL[order.paymentMethod]
+                    : "Not chosen yet"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[12.5px]">
                 <span className="text-muted-foreground">Channel</span>
                 <span className="capitalize">
                   {order.channel.replace(/_/g, " ")}
                 </span>
               </div>
+              {order.invoice ? (
+                <div className="flex items-center justify-between text-[12.5px]">
+                  <span className="text-muted-foreground">Invoice</span>
+                  <span className="tabular flex items-center gap-1.5">
+                    {order.invoice.invoiceNo}
+                    <StatusBadge status={order.invoice.status} />
+                  </span>
+                </div>
+              ) : null}
               {order.transactions.map((payment) => (
                 <div
                   key={payment.id}

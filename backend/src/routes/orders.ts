@@ -8,3 +8,4 @@ ordersRoutes.get("/orders/open-count", controller.getOrdersOpenCount);
 ordersRoutes.get("/orders/:id", controller.getOrdersId);
 ordersRoutes.patch("/orders/:id/status", controller.patchOrdersIdStatus);
 ordersRoutes.patch("/orders/:id/refund", controller.patchOrdersIdRefund);
+ordersRoutes.post("/orders/:id/collect-cash", controller.postOrdersIdCollectCash);

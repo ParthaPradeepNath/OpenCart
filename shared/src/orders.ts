@@ -1,4 +1,5 @@
 import type { CustomerSegment, OrderStatus, PaymentStatus } from "./domain";
+import type { PaymentMethod } from "./storefront";
 
 export type OrderAddress = {
   line1: string;
@@ -55,6 +56,14 @@ export type OrderDetail = {
   paidAt: string | null;
   shippedAt: string | null;
   deliveredAt: string | null;
+  paymentMethod: PaymentMethod | null;
+  invoice: {
+    id: string;
+    invoiceNo: string;
+    status: string;
+    totalCents: number;
+    paidAt: string | null;
+  } | null;
   customer: {
     id: string;
     name: string;

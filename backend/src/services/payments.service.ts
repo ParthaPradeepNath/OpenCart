@@ -90,6 +90,42 @@ export async function recordCapturedPayment(
   return payment;
 }
 
+export async function recordCashCollection(
+  tx: Txn,
+  input: { orderId: string; orderNo: string; totalCents: number }
+) {
+  const [payment] = await tx
+    .insert(transactions)
+    .values({
+      orderId: input.orderId,
+      provider: "cod_cash",
+      providerRef: `COD-${input.orderNo.replace("#", "")}-${Date.now()}`,
+      amountCents: input.totalCents,
+      feeCents: 0,
+      netCents: input.totalCents,
+      status: "succeeded",
+    })
+    .returning({ id: transactions.id });
+
+  await tx
+    .update(invoices)
+    .set({ status: "paid", paidAt: new Date(), dueAt: null })
+    .where(
+      and(eq(invoices.orderId, input.orderId), sql`${invoices.status} = 'open'`)
+    );
+
+  return payment;
+}
+
+export async function voidOpenInvoice(tx: Txn, orderId: string) {
+  await tx
+    .update(invoices)
+    .set({ status: "void", dueAt: null })
+    .where(
+      and(eq(invoices.orderId, orderId), sql`${invoices.status} = 'open'`)
+    );
+}
+
 export async function recordRefundTransaction(
   tx: Txn,
   input: {

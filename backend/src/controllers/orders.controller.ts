@@ -1,10 +1,16 @@
-import { canTransition, orderListQuerySchema, pageOf } from "@opencart/shared";
+import {
+  canTransition,
+  formatCents,
+  orderListQuerySchema,
+  pageOf,
+} from "@opencart/shared";
 import { and, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import type { Request, Response } from "express";
 
 import { db } from "../db/client";
 import {
   customers,
+  invoices,
   orderEvents,
   orderItems,
   orders,
@@ -17,10 +23,15 @@ import {
   orderCancelledMail,
   orderDeliveredMail,
   orderShippedMail,
+  paymentReceiptMail,
   refundMail,
 } from "../services/email-templates";
 import { sendMail } from "../services/mail.service";
-import { recordRefundTransaction } from "../services/payments.service";
+import {
+  recordCashCollection,
+  recordRefundTransaction,
+  voidOpenInvoice,
+} from "../services/payments.service";
 import { orderView } from "../services/store.service";
 import { refundSchema, statusUpdateSchema } from "../validators/orders";
 
@@ -109,7 +120,7 @@ export async function getOrdersId(request: Request, response: Response) {
     return;
   }
 
-  const [items, events, payments] = await Promise.all([
+  const [items, events, payments, invoiceRows] = await Promise.all([
     db.select().from(orderItems).where(eq(orderItems.orderId, id)),
     db
       .select()
@@ -121,11 +132,32 @@ export async function getOrdersId(request: Request, response: Response) {
       .from(transactions)
       .where(eq(transactions.orderId, id))
       .orderBy(desc(transactions.createdAt)),
+    db
+      .select({
+        id: invoices.id,
+        invoiceNo: invoices.invoiceNo,
+        status: invoices.status,
+        totalCents: invoices.totalCents,
+        paidAt: invoices.paidAt,
+      })
+      .from(invoices)
+      .where(eq(invoices.orderId, id))
+      .limit(1),
   ]);
+
+  const methodEvent = events.find(
+    (event) =>
+      event.type === "payment" &&
+      typeof (event.payload as { method?: unknown } | null)?.method === "string"
+  );
+  const paymentMethod =
+    (methodEvent?.payload as { method?: string } | null)?.method ?? null;
 
   response.json({
     ...row.order,
     customer: row.customer,
+    paymentMethod,
+    invoice: invoiceRows[0] ?? null,
     items,
     events,
     transactions: payments,
@@ -204,6 +236,7 @@ export async function patchOrdersIdStatus(
       .returning();
 
     if (restock) await restockOrderItems(tx, id);
+    if (statusChanged && next === "cancelled") await voidOpenInvoice(tx, id);
 
     if (statusChanged) {
       await tx.insert(orderEvents).values({
@@ -353,6 +386,111 @@ export async function patchOrdersIdRefund(
       to: refundedView.customerEmail,
       ...refundMail(refundedView, input.data.amountCents, full),
     });
+
+  response.json(updated);
+  return;
+}
+
+export async function postOrdersIdCollectCash(
+  request: Request,
+  response: Response
+) {
+  if (!requireRole(request, response, ["owner", "admin", "support"])) return;
+  const { id } = request.params as { id: string };
+
+  const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+  const current = rows[0];
+  if (!current) {
+    response.status(404).json({ error: { message: "Order not found" } });
+    return;
+  }
+  if (
+    current.status === "cancelled" ||
+    current.status === "refunded" ||
+    current.status === "pending_payment" ||
+    current.paymentStatus === "refunded"
+  ) {
+    response.status(409).json({
+      error: { message: "This order isn’t waiting for cash on delivery" },
+    });
+    return;
+  }
+
+  const methodEvents = await db
+    .select({ id: orderEvents.id })
+    .from(orderEvents)
+    .where(
+      and(
+        eq(orderEvents.orderId, id),
+        eq(orderEvents.type, "payment"),
+        sql`${orderEvents.payload} ->> 'method' = 'cod'`
+      )
+    )
+    .limit(1);
+  if (methodEvents.length === 0) {
+    response.status(409).json({
+      error: { message: "This order wasn’t placed with cash on delivery" },
+    });
+    return;
+  }
+  if (current.paymentStatus === "paid") {
+    response
+      .status(409)
+      .json({
+        error: { message: "Cash was already collected for this order" },
+      });
+    return;
+  }
+
+  const now = new Date();
+  const [updated] = await db.transaction(async (tx) => {
+    const row = await tx
+      .update(orders)
+      .set({ paymentStatus: "paid", paidAt: now, updatedAt: now })
+      .where(eq(orders.id, id))
+      .returning();
+
+    const payment = await recordCashCollection(tx, {
+      orderId: id,
+      orderNo: current.orderNo,
+      totalCents: current.totalCents,
+    });
+
+    const invoiceRows = await tx
+      .select({ invoiceNo: invoices.invoiceNo })
+      .from(invoices)
+      .where(eq(invoices.orderId, id))
+      .limit(1);
+
+    await tx.insert(orderEvents).values({
+      orderId: id,
+      type: "payment",
+      message: `Cash collected at the door · ${formatCents(current.totalCents)}`,
+      actorId: request.sessionUser?.id ?? null,
+      payload: {
+        method: "cod",
+        gateway: "cash",
+        outcome: "cash_collected",
+        amountCents: current.totalCents,
+        invoiceNo: invoiceRows[0]?.invoiceNo,
+        transactionId: payment?.id,
+      },
+    });
+
+    return row;
+  });
+
+  await recordAudit(request, {
+    action: "order.cash_collected",
+    entity: "order",
+    entityId: id,
+    summary: `Cash collected on ${current.orderNo}`,
+    payload: { amountCents: current.totalCents },
+  });
+
+  const view = await orderView(current.orderNo);
+  if (view?.customerEmail)
+    void sendMail({ to: view.customerEmail, ...paymentReceiptMail(view) });
 
   response.json(updated);
   return;

@@ -4,6 +4,7 @@ export { ArrowLeft } from "@keyline-icons/react/duotone/icons/arrow-left";
 export { ArrowUp } from "@keyline-icons/react/duotone/icons/arrow-up";
 export { ArrowUpRight } from "@keyline-icons/react/duotone/icons/arrow-up-right";
 export { BadgePercent } from "@keyline-icons/react/duotone/icons/badge-percent";
+export { Banknote2 } from "@keyline-icons/react/duotone/icons/banknote-2";
 export { Bell } from "@keyline-icons/react/duotone/icons/bell";
 export { Calendar } from "@keyline-icons/react/duotone/icons/calendar";
 export { ChartColumn } from "@keyline-icons/react/duotone/icons/chart-column";
