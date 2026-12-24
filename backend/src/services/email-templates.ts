@@ -78,7 +78,7 @@ function shell(input: {
     <meta name="supported-color-schemes" content="light dark" />
     <style>
       @media (prefers-color-scheme: dark) {
-        .page { background: #0c0f14 !important; }
+        body.page { background: #0c0f14 !important; color: #e8eaee !important; }
         .card { background: #12161d !important; border-color: #222834 !important; }
         .brand { color: #f5f7fa !important; }
         .nav { background: #12161d !important; }
@@ -90,7 +90,11 @@ function shell(input: {
         .rule { border-color: #222834 !important; }
         .item-border { border-bottom-color: #2c3340 !important; }
         .panel { background: #171c25 !important; }
-        .strong { color: #f5f7fa !important; }
+        .strong { color: #f5f7fa !important; border-color: #2c3340 !important; }
+        .text { color: #f5f7fa !important; }
+        .eyebrow { color: #e8eaee !important; }
+        .thumb { background: #1f2632 !important; color: #8b93a1 !important; }
+        .thumb-img { border-color: #2c3340 !important; }
         .band { background: #12161d !important; }
         .band-inner { background: #16233d !important; }
         .band-copy { color: #8fb0ff !important; }
@@ -128,7 +132,7 @@ function shell(input: {
             ${input.body}
             <tr>
               <td class="band" style="padding:8px 20px 0;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9efff;border-radius:10px;border-collapse:collapse;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="band-inner" style="background:#e9efff;border-radius:10px;border-collapse:collapse;">
                   <tr>
                     <td align="center" style="padding:24px 16px;">
                       <p class="strong" style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#10327f;">30 days to return your purchase</p>
@@ -164,8 +168,8 @@ function shell(input: {
 function thumbCell(item: StoreOrderView["items"][number]) {
   const src = item.imageSrcSet?.split(",")[0]?.split(" ")[0] ?? item.imageUrl;
   if (src)
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #e5dfd2;" />`;
-  return `<div style="width:46px;height:46px;border-radius:8px;background:#eeeae1;color:#948d80;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:46px;text-align:center;">${escapeHtml(item.name.slice(0, 1).toUpperCase())}</div>`;
+    return `<img class="thumb-img" src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #e5dfd2;" />`;
+  return `<div class="thumb" style="width:46px;height:46px;border-radius:8px;background:#eeeae1;color:#948d80;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:46px;text-align:center;">${escapeHtml(item.name.slice(0, 1).toUpperCase())}</div>`;
 }
 
 function totalsBlock(view: StoreOrderView) {
@@ -201,10 +205,10 @@ function summarySection(view: StoreOrderView) {
       const cellClass = last ? "" : ' class="item-border"';
       return `<tr>
           <td width="46"${cellClass} style="padding:12px 0;vertical-align:middle;${rule}">${thumbCell(item)}</td>
-          <td${cellClass} style="padding:12px 0 12px 14px;font-size:12.5px;color:#16140f;vertical-align:middle;${rule}">
+          <td class="text${last ? "" : " item-border"}" style="padding:12px 0 12px 14px;font-size:12.5px;color:#16140f;vertical-align:middle;${rule}">
             ${escapeHtml(item.name)} <span class="muted" style="color:#6c665b;">× ${item.qty}</span>
           </td>
-          <td${cellClass} style="padding:12px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#16140f;vertical-align:middle;${rule}">${escapeHtml(
+          <td class="text${last ? "" : " item-border"}" style="padding:12px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#16140f;vertical-align:middle;${rule}">${escapeHtml(
             formatCents(item.unitPriceCents * item.qty)
           )}</td>
         </tr>`;
@@ -215,7 +219,7 @@ function summarySection(view: StoreOrderView) {
 
   return `<tr>
           <td style="padding:26px 24px 8px;">
-            <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Order summary</p>
+            <p class="eyebrow" style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Order summary</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
               ${items}
             </table>
@@ -246,7 +250,7 @@ function infoSection(view: StoreOrderView) {
   const cell = (label: string, value: string) =>
     `<td width="50%" style="padding:6px 12px 6px 0;vertical-align:top;">
       <p class="muted" style="margin:0 0 3px;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:#948d80;">${escapeHtml(label)}</p>
-      <p class="strong" style="margin:0;font-size:12px;line-height:1.5;color:#16140f;">${escapeHtml(value)}</p>
+      <p class="strong text" style="margin:0;font-size:12px;line-height:1.5;color:#16140f;">${escapeHtml(value)}</p>
     </td>`;
 
   return `<tr>
@@ -254,7 +258,7 @@ function infoSection(view: StoreOrderView) {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#f8f6f1;border-radius:10px;border-collapse:collapse;">
               <tr>
                 <td style="padding:18px 20px;">
-                  <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Customer information</p>
+                  <p class="eyebrow" style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Customer information</p>
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                     <tr>
                       ${cell("Shipping address", address)}
