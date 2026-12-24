@@ -13,10 +13,21 @@ export type MailContent = {
   text: string;
 };
 
+const SITE = env.ADMIN_ORIGIN.replace(/\/$/, "");
+const BRAND =
+  env.MAIL_FROM.split("<")[0]?.trim().replace(/"/g, "") || "OpenCart Store";
+const SUPPORT_EMAIL = env.MAIL_REPLY_TO?.trim() || "hello@opencart.dev";
+
+const LINKS = [
+  { label: "New in", href: `${SITE}/shop?sort=newest` },
+  { label: "Shop", href: `${SITE}/shop` },
+  { label: "Best sellers", href: `${SITE}/shop?sort=best-selling` },
+  { label: "Your account", href: `${SITE}/account` },
+];
+
 export function orderLink(orderNo: string, token?: string) {
-  const base = env.ADMIN_ORIGIN.replace(/\/$/, "");
   const path = `/order/${encodeURIComponent(orderNo)}`;
-  return token ? `${base}${path}?t=${token}` : `${base}${path}`;
+  return token ? `${SITE}${path}?t=${token}` : `${SITE}${path}`;
 }
 
 function escapeHtml(value: string) {
@@ -27,63 +38,228 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
-function layout(heading: string, intro: string, body: string) {
+function paymentLabel(view: StoreOrderView) {
+  const method = view.paymentMethod as PaymentMethod | null;
+  return method ? PAYMENT_METHOD_LABEL[method] : "Card";
+}
+
+function shippingLabel(view: StoreOrderView) {
+  return view.shippingMethod === "express"
+    ? "Express shipping"
+    : "Standard shipping";
+}
+
+function shell(input: {
+  heading: string;
+  intro: string;
+  cta: { label: string; href: string };
+  body: string;
+  showNav?: boolean;
+}) {
+  const nav =
+    (input.showNav ?? true)
+      ? `<tr>
+          <td class="nav" style="background:#f3f0eb;padding:12px 24px;text-align:center;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;">
+            ${LINKS.map(
+              (link) =>
+                `<a href="${escapeHtml(link.href)}" style="color:#3b3b3b;text-decoration:none;padding:0 12px;">${escapeHtml(link.label)}</a>`
+            ).join("")}
+          </td>
+        </tr>`
+      : "";
+
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;background:#f6f7f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0c101b;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e8ed;border-radius:14px;padding:28px;">
-      <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#98a1b2;">${escapeHtml(env.MAIL_FROM.split("<")[0]?.trim() || "OpenCart Store")}</p>
-      <h1 style="margin:0 0 8px;font-size:22px;line-height:1.25;">${escapeHtml(heading)}</h1>
-      <p style="margin:0 0 20px;font-size:13.5px;line-height:1.6;color:#5b6472;">${intro}</p>
-      ${body}
-      <p style="margin:24px 0 0;font-size:11px;color:#98a1b2;">You are receiving this because you placed an order with us.</p>
-    </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <style>
+      @media (prefers-color-scheme: dark) {
+        .page { background: #141414 !important; }
+        .card { background: #1b1b1b !important; border-color: #2a2a2a !important; }
+        .brand { color: #f5f5f5 !important; }
+        .nav { background: #232323 !important; }
+        .nav a { color: #cfcfcf !important; }
+        .hero { background: #232323 !important; }
+        .hero-title { color: #f7f7f7 !important; }
+        .muted { color: #a3a3a3 !important; }
+        .rule { border-color: #2f2f2f !important; }
+        .panel { background: #232323 !important; }
+        .strong { color: #f5f5f5 !important; }
+        .band { background: #2a2118 !important; }
+        .band-inner { background: #33271b !important; }
+        .footer { background: #1b1b1b !important; }
+        .footer a { color: #cfcfcf !important; }
+      }
+    </style>
+  </head>
+  <body class="page" style="margin:0;padding:24px 12px;background:#fdf8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f1f1f;">
+    <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf8f4;border-collapse:collapse;">
+      <tr>
+        <td align="center" style="padding:8px 0;">
+          <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #f0e6dc;border-radius:14px;overflow:hidden;border-collapse:separate;">
+            <tr>
+              <td align="center" style="padding:26px 24px 18px;">
+                <span class="brand" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:0.18em;text-transform:uppercase;color:#1f1f1f;">${escapeHtml(BRAND)}</span>
+              </td>
+            </tr>
+            ${nav}
+            <tr>
+              <td style="padding:0 20px 8px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                  <tr>
+                    <td class="hero" align="center" style="background:#f7ead9;border-radius:10px;padding:34px 24px;">
+                      <div style="width:46px;height:46px;line-height:46px;margin:0 auto 14px;border-radius:50%;border:1px solid #cf7a3a;color:#cf7a3a;font-size:20px;">&#10003;</div>
+                      <h1 class="hero-title" style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;line-height:1.2;color:#1f1f1f;">${escapeHtml(input.heading)}</h1>
+                      <p class="muted" style="margin:0 0 20px;font-size:12.5px;line-height:1.6;color:#6b6259;">${input.intro}</p>
+                      <a href="${escapeHtml(input.cta.href)}" style="display:inline-block;background:#c2621a;color:#ffffff;text-decoration:none;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;padding:12px 22px;border-radius:999px;">${escapeHtml(input.cta.label)}</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            ${input.body}
+            <tr>
+              <td class="band" style="padding:8px 20px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4e2cf;border-radius:10px;border-collapse:collapse;">
+                  <tr>
+                    <td align="center" style="padding:24px 16px;">
+                      <p class="strong" style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#2c2118;">30 days to return your purchase</p>
+                      <p class="muted" style="margin:0;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#7a6a58;">Email us · ${escapeHtml(SUPPORT_EMAIL)}</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="footer" align="center" style="padding:26px 24px 28px;">
+                <p class="brand" style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:16px;letter-spacing:0.18em;text-transform:uppercase;color:#1f1f1f;">${escapeHtml(BRAND)}</p>
+                <p style="margin:0 0 18px;">
+                  ${LINKS.map(
+                    (link) =>
+                      `<a class="footer-link" href="${escapeHtml(link.href)}" style="color:#5b5248;text-decoration:none;font-size:11px;padding:0 10px;">${escapeHtml(link.label)}</a>`
+                  ).join("")}
+                </p>
+                <p class="muted" style="margin:0 0 6px;font-size:10.5px;color:#8a7f73;">Any questions? Contact us at <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#c2621a;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a></p>
+                <p class="muted" style="margin:0;font-size:10px;color:#a39688;">You received this email because you placed an order with us.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
 }
 
-function totalsRows(view: StoreOrderView) {
-  const rows: Array<[string, string]> = [
-    ["Subtotal", formatCents(view.subtotalCents)],
+function thumbCell(item: StoreOrderView["items"][number]) {
+  const src = item.imageSrcSet?.split(",")[0]?.split(" ")[0] ?? item.imageUrl;
+  if (src)
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #f0e6dc;" />`;
+  return `<div style="width:46px;height:46px;border-radius:8px;background:#f3ece4;color:#b9a893;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:46px;text-align:center;">${escapeHtml(item.name.slice(0, 1).toUpperCase())}</div>`;
+}
+
+function totalsBlock(view: StoreOrderView) {
+  const rows: Array<[string, string, boolean]> = [
+    ["Subtotal", formatCents(view.subtotalCents), false],
   ];
   if (view.discountCents > 0)
-    rows.push(["Discount", `−${formatCents(view.discountCents)}`]);
+    rows.push(["Discount", `−${formatCents(view.discountCents)}`, false]);
   rows.push([
-    view.shippingMethod === "express" ? "Express shipping" : "Shipping",
+    shippingLabel(view),
     view.shippingCents === 0 ? "Free" : formatCents(view.shippingCents),
+    false,
   ]);
-  if (view.taxCents > 0) rows.push(["Tax", formatCents(view.taxCents)]);
-  rows.push(["Total", formatCents(view.totalCents)]);
+  if (view.taxCents > 0) rows.push(["Tax", formatCents(view.taxCents), false]);
+  rows.push(["Total", formatCents(view.totalCents), true]);
+
   return rows
     .map(
-      ([label, value], index) =>
-        `<tr><td style="padding:4px 0;font-size:13px;color:#5b6472;${
-          index === rows.length - 1
-            ? "font-weight:600;color:#0c101b;padding-top:10px;border-top:1px solid #e5e8ed;"
-            : ""
-        }">${escapeHtml(label)}</td><td style="padding:4px 0;font-size:13px;text-align:right;${
-          index === rows.length - 1 ? "font-weight:600;" : ""
-        }">${escapeHtml(value)}</td></tr>`
+      ([label, value, strong]) =>
+        `<tr>
+          <td class="${strong ? "strong rule" : "muted"}" style="padding:${strong ? "10px 0 0" : "3px 0"};text-align:right;font-size:${strong ? "12px" : "11.5px"};${strong ? "border-top:1px solid #f0e6dc;font-weight:600;color:#1f1f1f;" : "color:#8a7f73;"}">${escapeHtml(label)}</td>
+          <td class="${strong ? "strong" : "muted"}" style="padding:${strong ? "10px 0 0 26px" : "3px 0 3px 26px"};text-align:right;font-size:${strong ? "12px" : "11.5px"};white-space:nowrap;${strong ? "border-top:1px solid #f0e6dc;font-weight:600;color:#1f1f1f;" : "color:#8a7f73;"}">${escapeHtml(value)}</td>
+        </tr>`
     )
     .join("");
 }
 
-function orderBlock(view: StoreOrderView, token?: string) {
+function summarySection(view: StoreOrderView) {
   const items = view.items
     .map(
       (item) =>
-        `<tr><td style="padding:4px 0;font-size:13px;">${escapeHtml(item.name)} <span style="color:#98a1b2;">× ${item.qty}</span></td><td style="padding:4px 0;font-size:13px;text-align:right;">${escapeHtml(
-          formatCents(item.unitPriceCents * item.qty)
-        )}</td></tr>`
+        `<tr>
+          <td width="46" style="padding:10px 0;vertical-align:middle;">${thumbCell(item)}</td>
+          <td class="strong" style="padding:10px 0 10px 14px;font-size:12.5px;color:#1f1f1f;vertical-align:middle;">
+            ${escapeHtml(item.name)} <span class="muted" style="color:#8a7f73;">× ${item.qty}</span>
+          </td>
+          <td class="strong" style="padding:10px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#1f1f1f;vertical-align:middle;">${escapeHtml(
+            formatCents(item.unitPriceCents * item.qty)
+          )}</td>
+        </tr>`
     )
     .join("");
 
-  return `<table style="width:100%;border-collapse:collapse;margin:0 0 8px;">
-      <tr><td style="padding:6px 0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#98a1b2;">Order ${escapeHtml(view.orderNo)}${view.invoiceNo ? ` · Invoice ${escapeHtml(view.invoiceNo)}` : ""}</td></tr>
-      ${items}
-    </table>
-    <table style="width:100%;border-collapse:collapse;margin:0 0 16px;">${totalsRows(view)}</table>
-    <p style="margin:0 0 4px;font-size:12.5px;"><a href="${escapeHtml(orderLink(view.orderNo, token))}" style="color:#2c6bfa;">View your order</a></p>`;
+  const meta = `Order ${view.orderNo}${view.invoiceNo ? ` · Invoice ${view.invoiceNo}` : ""}`;
+
+  return `<tr>
+          <td style="padding:26px 24px 8px;">
+            <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#1f1f1f;">Order summary</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+              ${items}
+            </table>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:10px;">
+              <tr>
+                <td class="rule" colspan="2" style="border-top:1px solid #f0e6dc;"></td>
+              </tr>
+              ${totalsBlock(view)}
+            </table>
+            <p class="muted" style="margin:12px 0 0;font-size:11px;color:#8a7f73;">${escapeHtml(meta)}</p>
+          </td>
+        </tr>`;
+}
+
+function infoSection(view: StoreOrderView) {
+  const address = view.shippingAddress
+    ? [
+        view.shippingAddress.line1,
+        view.shippingAddress.line2,
+        view.shippingAddress.city,
+        `${view.shippingAddress.region} ${view.shippingAddress.postalCode}`,
+        view.shippingAddress.country,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "—";
+
+  const cell = (label: string, value: string) =>
+    `<td width="50%" style="padding:6px 12px 6px 0;vertical-align:top;">
+      <p class="muted" style="margin:0 0 3px;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7f73;">${escapeHtml(label)}</p>
+      <p class="strong" style="margin:0;font-size:12px;line-height:1.5;color:#1f1f1f;">${escapeHtml(value)}</p>
+    </td>`;
+
+  return `<tr>
+          <td style="padding:8px 24px 4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#faf6f1;border-radius:10px;border-collapse:collapse;">
+              <tr>
+                <td style="padding:18px 20px;">
+                  <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#1f1f1f;">Customer information</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                    <tr>
+                      ${cell("Shipping address", address)}
+                      ${cell("Billing address", "Same as shipping")}
+                    </tr>
+                    <tr>
+                      ${cell("Shipping method", shippingLabel(view))}
+                      ${cell("Payment method", paymentLabel(view))}
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>`;
 }
 
 function orderText(view: StoreOrderView, token?: string) {
@@ -106,58 +282,69 @@ function orderText(view: StoreOrderView, token?: string) {
   return lines.join("\n");
 }
 
-function paymentLabel(view: StoreOrderView) {
-  const method = view.paymentMethod as PaymentMethod | null;
-  return method ? PAYMENT_METHOD_LABEL[method] : "your payment";
-}
-
 export function orderPlacedMail(
   view: StoreOrderView,
   token: string
 ): MailContent {
-  const intro = `Thanks for your order. ${
+  const intro =
     view.paymentMethod === "cod"
-      ? "Pay in cash when it arrives."
-      : "Complete payment to start packing it."
-  }`;
+      ? "You will receive your shipping confirmation email once your order has been sent. Pay in cash when it arrives."
+      : "You will receive your shipping confirmation email once your order has been sent.";
   return {
     subject: `Order ${view.orderNo} is confirmed`,
-    html: layout("We have your order", intro, orderBlock(view, token)),
+    html: shell({
+      heading: "Your order is confirmed!",
+      intro,
+      cta: {
+        label: "View your order details",
+        href: orderLink(view.orderNo, token),
+      },
+      body: summarySection(view) + infoSection(view),
+    }),
     text: `${intro}\n\n${orderText(view, token)}`,
   };
 }
 
 export function paymentReceiptMail(view: StoreOrderView): MailContent {
-  const intro = `We received ${formatCents(view.totalCents)} via ${paymentLabel(view)}.${
-    view.invoiceNo
-      ? ` Invoice ${view.invoiceNo} is attached to your order.`
-      : ""
-  }`;
+  const intro = `We received ${formatCents(view.totalCents)} via ${paymentLabel(view)}.${view.invoiceNo ? ` Invoice ${view.invoiceNo} is ready for your records.` : ""}`;
   return {
     subject: `Receipt for order ${view.orderNo}${view.invoiceNo ? ` · ${view.invoiceNo}` : ""}`,
-    html: layout("Payment received", intro, orderBlock(view)),
-    text: `Payment received. ${intro}\n\n${orderText(view)}`,
+    html: shell({
+      heading: "Payment received!",
+      intro,
+      cta: { label: "View your order details", href: orderLink(view.orderNo) },
+      body: summarySection(view) + infoSection(view),
+    }),
+    text: `${intro}\n\n${orderText(view)}`,
   };
 }
 
 export function orderShippedMail(view: StoreOrderView): MailContent {
-  const carrier = view.carrier ? escapeHtml(view.carrier) : "";
-  const tracking = view.trackingNo ? escapeHtml(view.trackingNo) : "";
-  const intro = tracking
-    ? `Your order is on its way${carrier ? ` with ${carrier}` : ""}. Tracking number: <strong>${tracking}</strong>.`
-    : `Your order is on its way${carrier ? ` with ${carrier}` : ""}.`;
+  const intro = view.trackingNo
+    ? `Your order is on its way${view.carrier ? ` with ${escapeHtml(view.carrier)}` : ""}. Tracking number <strong>${escapeHtml(view.trackingNo)}</strong>.`
+    : `Your order is on its way${view.carrier ? ` with ${escapeHtml(view.carrier)}` : ""}.`;
   return {
     subject: `Order ${view.orderNo} has shipped`,
-    html: layout("Your order has shipped", intro, orderBlock(view)),
-    text: `Your order has shipped.\n${tracking ? `Tracking: ${tracking}\n` : ""}\n${orderText(view)}`,
+    html: shell({
+      heading: "Your order has shipped!",
+      intro,
+      cta: { label: "Track your order", href: orderLink(view.orderNo) },
+      body: summarySection(view) + infoSection(view),
+    }),
+    text: `Your order has shipped.\n${view.trackingNo ? `Tracking: ${view.trackingNo}\n` : ""}\n${orderText(view)}`,
   };
 }
 
 export function orderDeliveredMail(view: StoreOrderView): MailContent {
-  const intro = `Your order was delivered. We would love to know how it went.`;
+  const intro = "Your order was delivered. We would love to know how it went.";
   return {
     subject: `Order ${view.orderNo} was delivered`,
-    html: layout("Delivered", intro, orderBlock(view)),
+    html: shell({
+      heading: "Delivered!",
+      intro,
+      cta: { label: "View your order details", href: orderLink(view.orderNo) },
+      body: summarySection(view),
+    }),
     text: `Your order was delivered.\n\n${orderText(view)}`,
   };
 }
@@ -166,7 +353,12 @@ export function orderCancelledMail(view: StoreOrderView): MailContent {
   const intro = `We cancelled order ${view.orderNo}. Any payment already taken is refunded in full.`;
   return {
     subject: `Order ${view.orderNo} was cancelled`,
-    html: layout("Order cancelled", intro, orderBlock(view)),
+    html: shell({
+      heading: "Your order was cancelled",
+      intro,
+      cta: { label: "View your order details", href: orderLink(view.orderNo) },
+      body: summarySection(view),
+    }),
     text: `We cancelled order ${view.orderNo}.\n\n${orderText(view)}`,
   };
 }
@@ -181,17 +373,31 @@ export function refundMail(
     : `We refunded ${formatCents(amountCents)} on order ${view.orderNo}. It should reach your account in a few working days.`;
   return {
     subject: `Refund issued for order ${view.orderNo}`,
-    html: layout("Refund issued", intro, orderBlock(view)),
+    html: shell({
+      heading: "Your refund has been issued",
+      intro,
+      cta: { label: "View your order details", href: orderLink(view.orderNo) },
+      body: summarySection(view),
+    }),
     text: `Refund issued: ${formatCents(amountCents)} on order ${view.orderNo}${full ? " (in full)" : ""}.\n\n${orderText(view)}`,
   };
 }
 
 export function passwordResetMail(name: string, url: string): MailContent {
-  const intro = `We received a request to reset your password. This link works once and expires in an hour.`;
-  const action = `<p style="margin:0 0 16px;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#2c6bfa;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:999px;font-size:13px;">Choose a new password</a></p><p style="margin:0;font-size:12px;color:#5b6472;">If you did not ask for this, you can ignore this email.</p>`;
+  const intro = `Hello ${escapeHtml(name || "there")}, we received a request to reset your password. This link works once and expires in an hour.`;
   return {
     subject: "Reset your password",
-    html: layout(`Hello ${escapeHtml(name || "there")}`, intro, action),
+    html: shell({
+      heading: "Reset your password",
+      intro,
+      cta: { label: "Choose a new password", href: url },
+      body: `<tr>
+          <td align="center" style="padding:18px 24px 6px;">
+            <p class="muted" style="margin:0;font-size:11.5px;line-height:1.6;color:#8a7f73;">If you did not ask for this, you can ignore this email and your password stays as it is.</p>
+          </td>
+        </tr>`,
+      showNav: false,
+    }),
     text: `Reset your password: ${url}\n\nIf you did not ask for this, you can ignore this email.`,
   };
 }
