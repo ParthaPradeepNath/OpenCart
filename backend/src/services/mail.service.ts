@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import nodemailer, { type Transporter } from "nodemailer";
 
 import { env } from "../env";
@@ -11,6 +13,27 @@ export type OutgoingMail = {
 };
 
 const smtpConfigured = Boolean(env.SMTP_URL || env.SMTP_HOST);
+
+export const LOGO_CID = "opencart-logo";
+const logoFile = fileURLToPath(
+  new URL("../../../frontend/public/icon-512.png", import.meta.url)
+);
+
+function inlineLogo() {
+  try {
+    return {
+      filename: "opencart-logo.png",
+      content: readFileSync(logoFile),
+      cid: LOGO_CID,
+      contentDisposition: "inline" as const,
+    };
+  } catch (error) {
+    logger.warn({ err: error, logoFile }, "email logo file is missing");
+    return null;
+  }
+}
+
+const mailLogo = inlineLogo();
 
 function buildTransport(): Transporter {
   if (env.SMTP_URL) return nodemailer.createTransport(env.SMTP_URL);
@@ -38,6 +61,9 @@ export async function sendMail(mail: OutgoingMail) {
       html: mail.html,
       text: mail.text,
       ...(env.MAIL_REPLY_TO ? { replyTo: env.MAIL_REPLY_TO } : {}),
+      ...(mailLogo && mail.html.includes(`cid:${LOGO_CID}`)
+        ? { attachments: [{ ...mailLogo }] }
+        : {}),
     });
     if (!smtpConfigured)
       logger.info(

@@ -6,6 +6,7 @@ import {
 } from "@opencart/shared";
 
 import { env } from "../env";
+import { LOGO_CID } from "./mail.service";
 
 export type MailContent = {
   subject: string;
@@ -17,7 +18,7 @@ const SITE = env.ADMIN_ORIGIN.replace(/\/$/, "");
 const BRAND =
   env.MAIL_FROM.split("<")[0]?.trim().replace(/"/g, "") || "OpenCart Store";
 const SUPPORT_EMAIL = env.MAIL_REPLY_TO?.trim() || "hello@opencart.dev";
-const LOGO_URL = `${SITE}/icon-512.png`;
+const LOGO_URL = `cid:${LOGO_CID}`;
 
 const LINKS = [
   { label: "New in", href: `${SITE}/shop?sort=newest` },
