@@ -87,6 +87,7 @@ function shell(input: {
         .hero-copy { color: #a8b0bd !important; }
         .muted { color: #8b93a1 !important; }
         .rule { border-color: #222834 !important; }
+        .item-border { border-bottom-color: #2c3340 !important; }
         .panel { background: #171c25 !important; }
         .strong { color: #f5f7fa !important; }
         .band { background: #12161d !important; }
@@ -193,18 +194,20 @@ function totalsBlock(view: StoreOrderView) {
 
 function summarySection(view: StoreOrderView) {
   const items = view.items
-    .map(
-      (item) =>
-        `<tr>
-          <td width="46" style="padding:10px 0;vertical-align:middle;">${thumbCell(item)}</td>
-          <td class="strong" style="padding:10px 0 10px 14px;font-size:12.5px;color:#16140f;vertical-align:middle;">
+    .map((item, index) => {
+      const last = index === view.items.length - 1;
+      const rule = last ? "" : "border-bottom:1px dashed #e5dfd2;";
+      const cellClass = last ? "" : ' class="item-border"';
+      return `<tr>
+          <td width="46"${cellClass} style="padding:12px 0;vertical-align:middle;${rule}">${thumbCell(item)}</td>
+          <td${cellClass} style="padding:12px 0 12px 14px;font-size:12.5px;color:#16140f;vertical-align:middle;${rule}">
             ${escapeHtml(item.name)} <span class="muted" style="color:#6c665b;">× ${item.qty}</span>
           </td>
-          <td class="strong" style="padding:10px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#16140f;vertical-align:middle;">${escapeHtml(
+          <td${cellClass} style="padding:12px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#16140f;vertical-align:middle;${rule}">${escapeHtml(
             formatCents(item.unitPriceCents * item.qty)
           )}</td>
-        </tr>`
-    )
+        </tr>`;
+    })
     .join("");
 
   const meta = `Order ${view.orderNo}${view.invoiceNo ? ` · Invoice ${view.invoiceNo}` : ""}`;
