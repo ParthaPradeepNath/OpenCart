@@ -13,7 +13,15 @@ import {
 } from "../db/schema";
 import { recordAudit } from "../lib/audit";
 import { requireRole } from "../middleware/require-role";
+import {
+  orderCancelledMail,
+  orderDeliveredMail,
+  orderShippedMail,
+  refundMail,
+} from "../services/email-templates";
+import { sendMail } from "../services/mail.service";
 import { recordRefundTransaction } from "../services/payments.service";
+import { orderView } from "../services/store.service";
 import { refundSchema, statusUpdateSchema } from "../validators/orders";
 
 export async function getOrders(request: Request, response: Response) {
@@ -225,6 +233,22 @@ export async function patchOrdersIdStatus(
     payload: { from: current.status, to: next },
   });
 
+  if (
+    next !== current.status &&
+    ["shipped", "delivered", "cancelled"].includes(next)
+  ) {
+    const view = await orderView(current.orderNo);
+    if (view?.customerEmail) {
+      const content =
+        next === "shipped"
+          ? orderShippedMail(view)
+          : next === "delivered"
+            ? orderDeliveredMail(view)
+            : orderCancelledMail(view);
+      void sendMail({ to: view.customerEmail, ...content });
+    }
+  }
+
   response.json(updated);
   return;
 }
@@ -322,6 +346,13 @@ export async function patchOrdersIdRefund(
       full,
     },
   });
+
+  const refundedView = await orderView(current.orderNo);
+  if (refundedView?.customerEmail)
+    void sendMail({
+      to: refundedView.customerEmail,
+      ...refundMail(refundedView, input.data.amountCents, full),
+    });
 
   response.json(updated);
   return;

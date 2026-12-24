@@ -27,6 +27,14 @@ const schema = z.object({
   MEDIA_S3_BUCKET: z.string().optional(),
   MEDIA_S3_ACCESS_KEY_ID: z.string().optional(),
   MEDIA_S3_SECRET_ACCESS_KEY: z.string().optional(),
+  SMTP_URL: z.string().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().optional(),
+  SMTP_SECURE: z.enum(["true", "false"]).optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().default("OpenCart Store <hello@opencart.dev>"),
+  MAIL_REPLY_TO: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

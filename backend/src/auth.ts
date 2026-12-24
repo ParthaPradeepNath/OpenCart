@@ -3,6 +3,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import { db } from "./db/client";
 import { env } from "./env";
+import { passwordResetMail } from "./services/email-templates";
+import { sendMail } from "./services/mail.service";
 
 export const BUYER_ROLE = "customer";
 
@@ -37,6 +39,12 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     autoSignIn: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendMail({
+        to: user.email,
+        ...passwordResetMail(user.name ?? "", url),
+      });
+    },
   },
   user: {
     additionalFields: {

@@ -33,6 +33,11 @@ import {
   products,
   reviews,
 } from "../db/schema";
+import {
+  orderPlacedMail,
+  paymentReceiptMail,
+} from "../services/email-templates";
+import { sendMail } from "../services/mail.service";
 import { imageFields } from "../services/media.service";
 import {
   issueInvoiceForPayment,
@@ -475,6 +480,13 @@ export async function postStoreOrders(request: Request, response: Response) {
     });
   }
 
+  const placedView = await orderView(result.orderNo);
+  if (placedView?.customerEmail)
+    void sendMail({
+      to: placedView.customerEmail,
+      ...orderPlacedMail(placedView, token),
+    });
+
   const checkoutResult: CheckoutResult = {
     orderNo: publicOrderNo(result.orderNo),
     token,
@@ -605,7 +617,14 @@ export async function postStoreOrdersOrderNoPay(
     });
   });
 
-  response.json(await orderView(orderNo));
+  const paidView = await orderView(orderNo);
+  if (paidView?.customerEmail && method !== "cod")
+    void sendMail({
+      to: paidView.customerEmail,
+      ...paymentReceiptMail(paidView),
+    });
+
+  response.json(paidView);
   return;
 }
 
