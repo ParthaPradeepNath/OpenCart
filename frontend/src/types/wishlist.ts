@@ -5,6 +5,7 @@ export type ServerWishlistItem = {
   priceCents: number;
   compareAtCents: number | null;
   imageUrl: string | null;
+  imageSrcSet?: string | null;
   stock: number;
   rating: number;
   categoryName: string | null;

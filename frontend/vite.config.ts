@@ -26,6 +26,11 @@ export default defineConfig({
         target: "http://127.0.0.1:4000",
         changeOrigin: false,
       },
+      "/img": {
+        target: "http://127.0.0.1:8088",
+        changeOrigin: false,
+        rewrite: (path) => path.replace(/^\/img/, ""),
+      },
     },
   },
   preview: {
@@ -35,6 +40,11 @@ export default defineConfig({
       "/api": {
         target: "http://127.0.0.1:4000",
         changeOrigin: false,
+      },
+      "/img": {
+        target: "http://127.0.0.1:8088",
+        changeOrigin: false,
+        rewrite: (path) => path.replace(/^\/img/, ""),
       },
     },
   },

@@ -233,6 +233,8 @@ export function CartPage() {
                   {line.imageUrl ? (
                     <img
                       src={line.imageUrl}
+                      srcSet={line.imageSrcSet ?? undefined}
+                      sizes="92px"
                       alt={line.name}
                       className="size-[92px] rounded-[14px] object-cover"
                     />

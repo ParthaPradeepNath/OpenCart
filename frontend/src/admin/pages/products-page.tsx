@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import type { ProductStatus } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { toast } from "@/lib/toast";
 
 import {
   ChevronLeft,
@@ -31,8 +30,9 @@ import {
   useProducts,
 } from "@/admin/features/products/api";
 import { ProductFormSheet } from "@/admin/features/products/components/product-form-sheet";
-import { cn } from "@/utils/cn";
 import { formatNumber } from "@/admin/utils/format";
+import { toast } from "@/lib/toast";
+import { cn } from "@/utils/cn";
 
 const TABS: { value: "all" | ProductStatus; label: string }[] = [
   { value: "all", label: "All" },
@@ -285,6 +285,7 @@ export function ProductsPage() {
                           <ProductThumb
                             name={product.name}
                             src={product.imageUrl}
+                            srcSet={product.imageSrcSet}
                             size={36}
                           />
                           <div className="min-w-0">

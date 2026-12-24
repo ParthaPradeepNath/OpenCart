@@ -25,6 +25,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,mdx,css,html}\"",
     "db:generate": "bun run --filter @opencart/api db:generate",
     "db:migrate": "bun run --filter @opencart/api db:migrate",
+    "db:migrate:prod": "bun run --filter @opencart/api db:migrate:prod",
+    "media:sync": "bun run --filter @opencart/api media:sync",
     "seed": "bun run --filter @opencart/api seed"
   },
   "devDependencies": {

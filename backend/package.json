@@ -14,12 +14,14 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:prod": "bun src/migrate.ts",
     "db:studio": "drizzle-kit studio",
-    "seed": "bun src/seed.ts"
+    "seed": "bun src/seed.ts",
+    "media:sync": "bun src/scripts/media-sync.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.1.0",
     "@opencart/shared": "workspace:*",
+    "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.44.7",
     "fastify": "^5.12.10",

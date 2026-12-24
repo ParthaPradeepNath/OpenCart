@@ -146,9 +146,14 @@ function Categories({ catalog }: { catalog?: StoreCatalog }) {
                 }}
               >
                 {" "}
-                {categoryCover(category.slug) ? (
+                {(category.imageUrl ?? categoryCover(category.slug)) ? (
                   <img
-                    src={categoryCover(category.slug)!}
+                    src={
+                      (category.imageUrl ??
+                        categoryCover(category.slug)) as string
+                    }
+                    srcSet={category.imageSrcSet ?? undefined}
+                    sizes="(min-width: 1280px) 240px, (min-width: 768px) 33vw, 45vw"
                     alt=""
                     loading="lazy"
                     className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -228,7 +233,7 @@ function Favorites() {
   const savedIds = useWishlistIds();
   const { data } = useQuery({
     queryKey: ["store", "catalog", "favorites"],
-    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 100 }),
+    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 60 }),
   });
   const byId = new Map(
     (data?.products ?? []).map((product) => [product.id, product])

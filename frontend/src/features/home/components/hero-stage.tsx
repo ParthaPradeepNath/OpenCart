@@ -9,6 +9,7 @@ export type ShowcaseItem = {
   price: string;
   href: string;
   imageUrl: string | null;
+  imageSrcSet: string | null;
   tone: { from: string; to: string };
 };
 
@@ -70,6 +71,8 @@ function ProductCardBody({ item }: { item: ShowcaseItem }) {
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
+            srcSet={item.imageSrcSet ?? undefined}
+            sizes="(min-width: 1024px) 300px, 50vw"
             alt={item.name}
             className="h-full w-full object-cover"
             decoding="async"

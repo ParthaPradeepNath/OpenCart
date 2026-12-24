@@ -6,7 +6,6 @@ import type { StoreProductDetail } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { toast } from "@/lib/toast";
 
 import {
   ArrowRight,
@@ -23,6 +22,7 @@ import { ProductCard } from "@/features/product/components/product-card";
 import { ProductReviews } from "@/features/product/components/product-reviews";
 import { useSeo } from "@/hooks/use-seo";
 import { useWishlistIds } from "@/hooks/use-wishlist";
+import { toast } from "@/lib/toast";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
 import { toggleWishlist } from "@/stores/wishlist-store";
@@ -173,6 +173,7 @@ export function ProductPage() {
     category: product.category?.name ?? null,
     stock: product.stock,
     imageUrl: product.imageUrl,
+    imageSrcSet: product.imageSrcSet,
   };
 
   const addToBag = () => {
@@ -220,6 +221,8 @@ export function ProductPage() {
               {product.imageUrl ? (
                 <img
                   src={product.imageUrl}
+                  srcSet={product.imageSrcSet ?? undefined}
+                  sizes="(min-width: 1024px) 520px, 100vw"
                   alt={product.name}
                   className="aspect-[4/5] w-full object-cover sm:aspect-square"
                 />

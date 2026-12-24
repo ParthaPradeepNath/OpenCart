@@ -1,5 +1,5 @@
-import { cn } from "@/utils/cn";
 import { initials } from "@/admin/utils/format";
+import { cn } from "@/utils/cn";
 
 const TONES = [
   "from-[#5b8cff] to-[#2c6bfa]",
@@ -53,10 +53,12 @@ export function Avatar({
 export function ProductThumb({
   name,
   src,
+  srcSet,
   size = 36,
 }: {
   name: string;
   src?: string | null;
+  srcSet?: string | null;
   size?: number;
 }) {
   return (
@@ -65,7 +67,14 @@ export function ProductThumb({
       style={{ width: size, height: size }}
     >
       {src ? (
-        <img src={src} alt="" className="size-full object-cover" />
+        <img
+          src={src}
+          srcSet={srcSet ?? undefined}
+          sizes={`${size * 2}px`}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover"
+        />
       ) : (
         <span
           className={cn(

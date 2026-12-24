@@ -140,6 +140,8 @@ export function CartDrawer() {
                             {line.imageUrl ? (
                               <img
                                 src={line.imageUrl}
+                                srcSet={line.imageSrcSet ?? undefined}
+                                sizes="74px"
                                 alt={line.name}
                                 className="size-[74px] rounded-[14px] object-cover"
                               />

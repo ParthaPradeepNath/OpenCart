@@ -95,7 +95,9 @@ function useFallbackProducts(): StoreProduct[] {
         stock: 12,
         rating: item.rating,
         tags: [],
+        imageKey: null,
         imageUrl: null,
+        imageSrcSet: null,
         seoTitle: null,
         seoDescription: null,
         category: { name: item.category, slug: item.slug },
@@ -120,6 +122,7 @@ export function HeroShowcase({ products }: { products?: StoreProduct[] }) {
         price: formatCents(product.priceCents),
         href: `/product/${product.slug}`,
         imageUrl: product.imageUrl ?? null,
+        imageSrcSet: product.imageSrcSet ?? null,
         tone: { from: tone.from, to: tone.to },
       };
     });

@@ -17,7 +17,6 @@ import {
   user,
 } from "./db/schema";
 import { env } from "./env";
-import { productImage } from "./media";
 
 type Rng = () => number;
 
@@ -291,7 +290,6 @@ async function seed() {
         lowStockThreshold: 12,
         weightGrams: between(180, 4200),
         status: (rand() > 0.12 ? "active" : "draft") as "active" | "draft",
-        imageUrl: productImage(slug),
         tags: [category.name.toLowerCase().split(" ")[0] ?? "general"],
         rating: Number((3.6 + rand() * 1.4).toFixed(1)),
       };

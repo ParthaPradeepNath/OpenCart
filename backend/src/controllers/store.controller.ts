@@ -33,6 +33,7 @@ import {
   products,
   reviews,
 } from "../db/schema";
+import { imageFields } from "../services/media.service";
 import {
   issueInvoiceForPayment,
   recordCapturedPayment,
@@ -122,6 +123,7 @@ export async function getStoreCatalog(request: FastifyRequest) {
         id: categories.id,
         name: categories.name,
         slug: categories.slug,
+        imageKey: categories.imageKey,
         count: sql<number>`count(${products.id}) filter (where ${products.status} = 'active')::int`,
       })
       .from(categories)
@@ -144,9 +146,17 @@ export async function getStoreCatalog(request: FastifyRequest) {
   const facets = facetRow[0];
 
   return {
-    categories: categoryRows.map(
-      (row) => ({ ...row, count: Number(row.count) }) satisfies StoreCategory
-    ),
+    categories: categoryRows.map((row) => {
+      const { imageUrl, imageSrcSet } = imageFields(row.imageKey);
+      return {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        count: Number(row.count),
+        imageUrl,
+        imageSrcSet,
+      } satisfies StoreCategory;
+    }),
     products: rows.map(toProduct),
     total,
     page,

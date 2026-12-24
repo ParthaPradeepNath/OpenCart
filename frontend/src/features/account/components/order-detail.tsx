@@ -1,8 +1,8 @@
 import type { StoreOrderView } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "@/lib/toast";
 
+import { toast } from "@/lib/toast";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
 
@@ -53,6 +53,7 @@ export function AccountOrderDetail({ orderNo }: { orderNo: string }) {
           category: null,
           stock: item.stock,
           imageUrl: item.imageUrl,
+          imageSrcSet: item.imageSrcSet,
         },
         Math.min(item.qty, item.stock)
       );

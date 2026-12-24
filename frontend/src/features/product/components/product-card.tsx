@@ -4,10 +4,10 @@ import { Link } from "react-router-dom";
 
 import type { StoreProduct } from "@opencart/shared";
 import { formatCents } from "@opencart/shared";
-import { toast } from "@/lib/toast";
 
 import { Star, Tag } from "@/components/common/icons";
 import { ProductArt } from "@/features/product/components/product-art";
+import { toast } from "@/lib/toast";
 import { useCart } from "@/stores/cart-store";
 import { isWishlisted, toggleWishlist } from "@/stores/wishlist-store";
 import { cn } from "@/utils/cn";
@@ -42,6 +42,8 @@ export function ProductCard({
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
+            srcSet={product.imageSrcSet ?? undefined}
+            sizes="(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw"
             alt={product.name}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
@@ -140,6 +142,7 @@ export function ProductCard({
                 category: product.category?.name ?? null,
                 stock: product.stock,
                 imageUrl: product.imageUrl,
+                imageSrcSet: product.imageSrcSet,
               });
             }}
             aria-label={`Add ${product.name} to bag`}

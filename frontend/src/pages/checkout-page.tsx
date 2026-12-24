@@ -10,7 +10,6 @@ import type {
 import { formatCents } from "@opencart/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/lib/toast";
 
 import {
   Banknote,
@@ -34,6 +33,7 @@ import {
 import { ProductArt } from "@/features/product/components/product-art";
 import { useSeo } from "@/hooks/use-seo";
 import { useSession } from "@/hooks/use-session";
+import { toast } from "@/lib/toast";
 import { api } from "@/services/api-client";
 import { useCart } from "@/stores/cart-store";
 import type { ShippingChoice } from "@/types/shipping";
@@ -748,6 +748,8 @@ export function CheckoutPage() {
                 {line.imageUrl ? (
                   <img
                     src={line.imageUrl}
+                    srcSet={line.imageSrcSet ?? undefined}
+                    sizes="48px"
                     alt={line.name}
                     className="size-12 shrink-0 rounded-[10px] object-cover"
                   />

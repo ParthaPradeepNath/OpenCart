@@ -5,7 +5,12 @@ import { auth } from "../auth";
 import { BUYER_ROLE } from "../constants/roles";
 import type { SessionUser } from "../types/session";
 
-const PUBLIC_PREFIXES = ["/api/auth/", "/api/health", "/api/store/"];
+const PUBLIC_PREFIXES = [
+  "/api/auth/",
+  "/api/health",
+  "/api/store/",
+  "/api/media/files/",
+];
 const BUYER_PREFIXES = ["/api/account", "/api/me"];
 
 export function registerSessionMiddleware(app: FastifyInstance) {
@@ -24,11 +29,9 @@ export function registerSessionMiddleware(app: FastifyInstance) {
 
     const buyerOnly = request.sessionUser.role === BUYER_ROLE;
     if (buyerOnly && !BUYER_PREFIXES.some((prefix) => url.startsWith(prefix))) {
-      return reply
-        .code(403)
-        .send({
-          error: { message: "This account can only use the buyer portal" },
-        });
+      return reply.code(403).send({
+        error: { message: "This account can only use the buyer portal" },
+      });
     }
   });
 }

@@ -43,6 +43,7 @@ export type BestSeller = {
   sku: string;
   name: string;
   imageUrl: string | null;
+  imageSrcSet: string | null;
   unitsSold: number;
   revenueCents: number;
   rating: number;
@@ -81,7 +82,9 @@ export type ProductListItem = {
   id: string;
   name: string;
   sku: string;
+  imageKey: string | null;
   imageUrl: string | null;
+  imageSrcSet: string | null;
   priceCents: number;
   stock: number;
   status: string;

@@ -10,6 +10,7 @@ import { and, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "../db/client";
 import { customers, dailyMetrics } from "../db/schema";
+import { imageFields } from "./media.service";
 
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -121,7 +122,7 @@ export async function bestSellers(
   to: string
 ): Promise<BestSeller[]> {
   const result = await db.execute(sql`
-    select p.id as "productId", p.sku, p.name, p.image_url as "imageUrl", p.rating,
+    select p.id as "productId", p.sku, p.name, p.image_key as "imageKey", p.image_url as "imageUrl", p.rating,
            sum(oi.qty)::int as "unitsSold",
            sum(oi.qty * oi.unit_price_cents)::int as "revenueCents"
     from order_items oi
@@ -130,11 +131,15 @@ export async function bestSellers(
     where o.status::text in ('paid', 'shipped', 'delivered')
       and o.created_at >= ${`${from}T00:00:00Z`}
       and o.created_at < ${`${addDays(to, 1)}T00:00:00Z`}
-    group by p.id, p.sku, p.name, p.image_url, p.rating
+    group by p.id, p.sku, p.name, p.image_key, p.image_url, p.rating
     order by "unitsSold" desc
     limit 6
   `);
-  return numberedRows<BestSeller>(result);
+  const rows = numberedRows<BestSeller & { imageKey: string | null }>(result);
+  return rows.map((row) => ({
+    ...row,
+    ...imageFields(row.imageKey, row.imageUrl),
+  }));
 }
 
 export async function customerMix() {

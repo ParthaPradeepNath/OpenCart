@@ -7,8 +7,8 @@ import { ArrowDownUp } from "@/admin/components/common/icons";
 import { ProductThumb } from "@/admin/components/ui/avatar";
 import { Card } from "@/admin/components/ui/card";
 import { Skeleton } from "@/admin/components/ui/skeleton";
-import { cn } from "@/utils/cn";
 import { formatNumber } from "@/admin/utils/format";
+import { cn } from "@/utils/cn";
 
 type SortKey = "unitsSold" | "revenueCents" | "rating";
 
@@ -142,6 +142,7 @@ export function BestSellers({
                         <ProductThumb
                           name={item.name}
                           src={item.imageUrl}
+                          srcSet={item.imageSrcSet}
                           size={30}
                         />
                         <span className="truncate text-[12.5px] font-medium">

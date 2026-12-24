@@ -23,10 +23,15 @@ backend/             Fastify 5 API                                       :4000
   src/controllers    request handlers      src/services  domain queries
   src/db             Drizzle schema, migrations
   src/seed.ts        deterministic demo store (120 days of orders)
+  src/services       storage.service (object storage) · media.service (Imaginary URLs)
+  src/scripts        media-sync — uploads the seeded catalogue into object storage
 shared/              Zod contracts, domain types and money formatting
 docs/                srs.md — what the system must do, and how it is verified
+                     images.md — image storage, Imaginary delivery and the migration
                      admin-merge.md — how the dashboard moved into the storefront
-docker-compose.yml   production stack: web (nginx) + api (Fastify) + db (Postgres)
+docker-compose.yml   production stack: web (nginx) + api + imaginary + db (Postgres)
+compose.media.yaml   dev helper: Imaginary on :8088 for the local API
+docker/imaginary.Dockerfile  builds Imaginary from source (the upstream image is amd64-only)
 backend/Dockerfile   API image — applies migrations, then starts the server
 frontend/Dockerfile  builds the SPA and serves it from nginx
 ```
@@ -39,10 +44,16 @@ Requires Bun and a Postgres database (Neon works). Prefer containers? Skip to
 ```bash
 bun install
 cp backend/.env.example backend/.env.local   # fill DATABASE_URL and BETTER_AUTH_SECRET
-bun run db:migrate
+bun run db:migrate:prod
 bun run seed
+bun run media:sync                           # move the catalogue images into storage
+docker compose -f compose.media.yaml up -d   # Imaginary on :8088, proxied at /img
 bun run dev                                  # app :5173, api :4000
 ```
+
+Images are stored as object keys and served through [Imaginary](https://github.com/h2non/imaginary)
+(resize + webp), see [docs/images.md](docs/images.md). Without a bucket the objects go to
+`backend/.media/`; without Imaginary running unset `MEDIA_ORIGIN` and the app serves the raw files.
 
 Everything is served from **http://127.0.0.1:5173**:
 
@@ -64,7 +75,11 @@ One compose file builds the SPA, the API and a Postgres database, with migration
 cp .env.docker.example .env     # set BETTER_AUTH_SECRET
 docker compose up --build       # app on http://localhost:8080
 docker compose run --rm seed    # optional demo store, 120 days of orders
+docker compose run --rm seed bun src/scripts/media-sync.ts   # upload the catalogue images
 ```
+
+Set `MEDIA_S3_*` in `.env` to keep the images in an S3-compatible bucket (Cloudflare R2 works on
+its free tier); leave them blank and they live in the `media-data` volume instead.
 
 - `web` serves the built SPA from nginx and proxies `/api/*` to `api`, so the browser only ever
   talks to a single origin.

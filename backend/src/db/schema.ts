@@ -142,6 +142,7 @@ export const categories = pgTable("categories", {
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   parentId: uuid("parent_id"),
+  imageKey: text("image_key"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -166,6 +167,7 @@ export const products = pgTable(
     lowStockThreshold: integer("low_stock_threshold").notNull().default(10),
     weightGrams: integer("weight_grams"),
     status: productStatusEnum("status").notNull().default("draft"),
+    imageKey: text("image_key"),
     imageUrl: text("image_url"),
     tags: text("tags").array().notNull().default([]),
     seoTitle: text("seo_title"),

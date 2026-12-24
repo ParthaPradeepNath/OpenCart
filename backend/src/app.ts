@@ -18,6 +18,7 @@ import { customersRoutes as customerRoutes } from "./routes/customers";
 import { dashboardRoutes } from "./routes/dashboard";
 import { discountsRoutes as discountRoutes } from "./routes/discounts";
 import { financesRoutes as financeRoutes } from "./routes/finances";
+import { mediaRoutes } from "./routes/media";
 import { ordersRoutes as orderRoutes } from "./routes/orders";
 import { productsRoutes as productRoutes } from "./routes/products";
 import { settingsRoutes } from "./routes/settings";
@@ -34,6 +35,12 @@ export async function buildApp() {
   });
 
   await app.register(cookie);
+
+  app.addContentTypeParser(
+    ["image/jpeg", "image/png", "image/webp", "image/avif"],
+    { parseAs: "buffer", bodyLimit: 5 * 1024 * 1024 },
+    (_request, body, done) => done(null, body)
+  );
   await app.register(cors, {
     origin: appConfig.corsOrigins,
     credentials: true,
@@ -143,6 +150,7 @@ export async function buildApp() {
   app.register(contentRoutes, { prefix: "/api" });
   app.register(settingsRoutes, { prefix: "/api" });
   app.register(aiRoutes, { prefix: "/api" });
+  app.register(mediaRoutes, { prefix: "/api" });
   app.register(accountRoutes, { prefix: "/api" });
   app.register(storeRoutes, { prefix: "/api" });
 

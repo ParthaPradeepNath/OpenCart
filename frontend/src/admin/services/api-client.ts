@@ -25,14 +25,22 @@ async function request<T>(
     }
   }
 
+  const raw = body instanceof Blob;
   const response = await fetch(url, {
     ...rest,
     credentials: "include",
     headers: {
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || raw
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...headers,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body:
+      body === undefined
+        ? undefined
+        : raw
+          ? (body as Blob)
+          : JSON.stringify(body),
   });
 
   if (!response.ok) {
@@ -63,4 +71,10 @@ export const api = {
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PATCH", body }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  upload: <T>(path: string, file: Blob) =>
+    request<T>(path, {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": file.type },
+    }),
 };

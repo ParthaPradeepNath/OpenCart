@@ -9,6 +9,7 @@ import {
   products,
   wishlistItems,
 } from "../db/schema";
+import { imageFields } from "./media.service";
 
 export async function ensureCustomer(sessionUser: SessionUser) {
   const [existing] = await db
@@ -45,7 +46,7 @@ export type SessionUser = {
 };
 
 export async function wishlistFor(customerId: string) {
-  return db
+  const rows = await db
     .select({
       productId: wishlistItems.productId,
       createdAt: wishlistItems.createdAt,
@@ -53,6 +54,7 @@ export async function wishlistFor(customerId: string) {
       name: products.name,
       priceCents: products.priceCents,
       compareAtCents: products.compareAtCents,
+      imageKey: products.imageKey,
       imageUrl: products.imageUrl,
       stock: products.stock,
       rating: products.rating,
@@ -64,6 +66,10 @@ export async function wishlistFor(customerId: string) {
     .leftJoin(categories, eq(categories.id, products.categoryId))
     .where(eq(wishlistItems.customerId, customerId))
     .orderBy(desc(wishlistItems.createdAt));
+  return rows.map((row) => ({
+    ...row,
+    ...imageFields(row.imageKey, row.imageUrl),
+  }));
 }
 
 export async function loadAccount(sessionUser: SessionUser) {

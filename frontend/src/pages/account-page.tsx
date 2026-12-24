@@ -8,7 +8,6 @@ import {
   type OrderStatus,
 } from "@opencart/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/lib/toast";
 
 import {
   Bell,
@@ -26,6 +25,7 @@ import { signOut } from "@/features/auth/services/auth-service";
 import { ProductCard } from "@/features/product/components/product-card";
 import { useSession } from "@/hooks/use-session";
 import { useWishlistIds } from "@/hooks/use-wishlist";
+import { toast } from "@/lib/toast";
 import { api } from "@/services/api-client";
 import { cn } from "@/utils/cn";
 import { isStaff } from "@/utils/session";
@@ -131,7 +131,7 @@ export function AccountPage() {
   });
   const { data: catalog } = useQuery({
     queryKey: ["store", "catalog", "account-favorites"],
-    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 100 }),
+    queryFn: () => api.get<StoreCatalog>("/api/store/catalog", { limit: 60 }),
   });
 
   const queryClient = useQueryClient();

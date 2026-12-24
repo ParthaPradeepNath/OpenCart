@@ -5,6 +5,8 @@ export type StoreCategory = {
   name: string;
   slug: string;
   count: number;
+  imageUrl: string | null;
+  imageSrcSet: string | null;
 };
 
 export type StoreProduct = {
@@ -18,7 +20,9 @@ export type StoreProduct = {
   stock: number;
   rating: number;
   tags: string[];
+  imageKey: string | null;
   imageUrl: string | null;
+  imageSrcSet: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   category: { name: string; slug: string } | null;
@@ -130,6 +134,7 @@ export type StoreOrderLine = {
   unitPriceCents: number;
   stock: number;
   imageUrl: string | null;
+  imageSrcSet: string | null;
 };
 
 export type StoreOrderEvent = {

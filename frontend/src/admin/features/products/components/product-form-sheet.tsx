@@ -1,14 +1,20 @@
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ProductInput, ProductStatus } from "@opencart/shared";
 import { centsFromInput, centsToInput } from "@opencart/shared";
-import { toast } from "@/lib/toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { ProductThumb } from "@/admin/components/ui/avatar";
 import { Button } from "@/admin/components/ui/button";
-import { FieldError, Input, Label, Textarea } from "@/admin/components/ui/input";
+import {
+  FieldError,
+  Input,
+  Label,
+  Textarea,
+} from "@/admin/components/ui/input";
 import {
   Sheet,
   SheetBody,
@@ -21,8 +27,14 @@ import {
   useCategories,
   useCreateProduct,
   useProduct,
+  useRemoveProductImage,
   useUpdateProduct,
 } from "@/admin/features/products/api";
+import { api } from "@/admin/services/api-client";
+import { toast } from "@/lib/toast";
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -47,7 +59,6 @@ const formSchema = z.object({
     .min(0, "Threshold can't be negative"),
   categoryId: z.string(),
   status: z.enum(["draft", "active", "archived"]),
-  imageUrl: z.string().trim(),
   tags: z.string().trim(),
   description: z.string(),
   seoTitle: z.string().trim().max(120),
@@ -67,7 +78,6 @@ const EMPTY: FormValues = {
   lowStockThreshold: 10,
   categoryId: "",
   status: "draft",
-  imageUrl: "",
   tags: "",
   description: "",
   seoTitle: "",
@@ -116,7 +126,12 @@ export function ProductFormSheet({
   const { data: product, isLoading } = useProduct(productId);
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct(productId ?? "");
+  const removeImage = useRemoveProductImage(productId ?? "");
+  const queryClient = useQueryClient();
   const [slugTouched, setSlugTouched] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -124,6 +139,19 @@ export function ProductFormSheet({
   });
   const { register, handleSubmit, reset, watch, setValue, formState } = form;
   const errors = formState.errors;
+
+  useEffect(() => {
+    if (open) return;
+    setImageFile(null);
+    setImagePreview(null);
+  }, [open]);
+
+  useEffect(
+    () => () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    },
+    [imagePreview]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -142,7 +170,6 @@ export function ProductFormSheet({
         lowStockThreshold: 10,
         categoryId: product.categoryId ?? "",
         status: product.status as ProductStatus,
-        imageUrl: product.imageUrl ?? "",
         tags: (product.tags ?? []).join(", "),
         description: product.description ?? "",
         seoTitle: product.seoTitle ?? "",
@@ -173,7 +200,7 @@ export function ProductFormSheet({
       lowStockThreshold: values.lowStockThreshold,
       weightGrams: null,
       status: values.status,
-      imageUrl: values.imageUrl || null,
+      imageUrl: null,
       tags: values.tags
         ? values.tags
             .split(",")
@@ -186,13 +213,19 @@ export function ProductFormSheet({
     };
 
     try {
+      let savedId = productId;
       if (isEdit) {
         await updateProduct.mutateAsync(payload);
-        toast.success("Product saved");
       } else {
-        await createProduct.mutateAsync(payload);
-        toast.success("Product created");
+        const created = await createProduct.mutateAsync(payload);
+        savedId = created.id;
       }
+      if (imageFile && savedId) {
+        await api.upload(`/api/products/${savedId}/image`, imageFile);
+        await queryClient.invalidateQueries({ queryKey: ["products"] });
+        await queryClient.invalidateQueries({ queryKey: ["product", savedId] });
+      }
+      toast.success(isEdit ? "Product saved" : "Product created");
       onOpenChange(false);
     } catch (error) {
       toast.error(
@@ -201,7 +234,39 @@ export function ProductFormSheet({
     }
   });
 
-  const pending = createProduct.isPending || updateProduct.isPending;
+  const pending =
+    createProduct.isPending || updateProduct.isPending || removeImage.isPending;
+
+  const pickImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) {
+      toast.error("Upload a JPEG, PNG, WebP or AVIF image");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Images must be 5 MB or smaller");
+      return;
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const clearImage = async () => {
+    if (imageFile) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
+    if (!productId) return;
+    try {
+      await removeImage.mutateAsync();
+      toast.success("Image removed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn’t remove");
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -370,11 +435,48 @@ export function ProductFormSheet({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="imageUrl">Image URL</Label>
-                    <Input
-                      id="imageUrl"
-                      placeholder="https://…"
-                      {...register("imageUrl")}
+                    <Label>Image</Label>
+                    <div className="flex items-center gap-3">
+                      <ProductThumb
+                        name={watch("name") || "Product"}
+                        src={imagePreview ?? product?.imageUrl ?? null}
+                        srcSet={imageFile ? null : product?.imageSrcSet}
+                        size={56}
+                      />
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => fileInput.current?.click()}
+                          >
+                            {imagePreview || product?.imageUrl
+                              ? "Replace image"
+                              : "Upload image"}
+                          </Button>
+                          {imagePreview || product?.imageUrl ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void clearImage()}
+                            >
+                              Remove
+                            </Button>
+                          ) : null}
+                        </div>
+                        <p className="text-subtle-foreground text-[11px]">
+                          JPEG, PNG, WebP or AVIF — up to 5 MB.
+                        </p>
+                      </div>
+                    </div>
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      className="hidden"
+                      onChange={pickImage}
                     />
                   </div>
                 </Section>

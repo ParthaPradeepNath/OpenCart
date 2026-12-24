@@ -26,6 +26,7 @@ import {
   products,
 } from "../db/schema";
 import { matchesOrderToken } from "../utils/order-number";
+import { imageFields } from "./media.service";
 
 export const productColumns = {
   id: products.id,
@@ -38,6 +39,7 @@ export const productColumns = {
   stock: products.stock,
   rating: products.rating,
   tags: products.tags,
+  imageKey: products.imageKey,
   imageUrl: products.imageUrl,
   seoTitle: products.seoTitle,
   seoDescription: products.seoDescription,
@@ -56,6 +58,7 @@ export type ProductRow = {
   stock: number;
   rating: number;
   tags: string[];
+  imageKey: string | null;
   imageUrl: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -75,7 +78,7 @@ export function toProduct(row: ProductRow): StoreProduct {
     stock: row.stock,
     rating: row.rating,
     tags: row.tags,
-    imageUrl: row.imageUrl,
+    ...imageFields(row.imageKey, row.imageUrl),
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     category:
@@ -193,6 +196,7 @@ export async function orderView(
         qty: orderItems.qty,
         unitPriceCents: orderItems.unitPriceCents,
         stock: sql<number>`coalesce(${products.stock}, 0)`,
+        imageKey: products.imageKey,
         imageUrl: products.imageUrl,
       })
       .from(orderItems)
@@ -251,7 +255,23 @@ export async function orderView(
     paidAt: row.paidAt?.toISOString() ?? null,
     shippedAt: row.shippedAt?.toISOString() ?? null,
     deliveredAt: row.deliveredAt?.toISOString() ?? null,
-    items,
+    items: items.map((item) => {
+      const { imageUrl, imageSrcSet } = imageFields(
+        item.imageKey,
+        item.imageUrl
+      );
+      return {
+        productId: item.productId,
+        slug: item.slug,
+        name: item.name,
+        sku: item.sku,
+        qty: item.qty,
+        unitPriceCents: item.unitPriceCents,
+        stock: item.stock,
+        imageUrl,
+        imageSrcSet,
+      };
+    }),
     invoiceNo: invoice[0]?.invoiceNo ?? null,
     invoiceIssuedAt: invoice[0]?.issuedAt?.toISOString() ?? null,
     events: events.map((event) => ({

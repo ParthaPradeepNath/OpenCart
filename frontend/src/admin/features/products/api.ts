@@ -43,7 +43,8 @@ export function useCategories() {
 export function useCreateProduct() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: ProductInput) => api.post("/api/products", input),
+    mutationFn: (input: ProductInput) =>
+      api.post<ProductListItem>("/api/products", input),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["products"] }),
   });
 }
@@ -53,6 +54,29 @@ export function useUpdateProduct(id: string) {
   return useMutation({
     mutationFn: (input: Partial<ProductInput>) =>
       api.patch(`/api/products/${id}`, input),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["products"] });
+      void client.invalidateQueries({ queryKey: ["product", id] });
+    },
+  });
+}
+
+export function useUploadProductImage(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) =>
+      api.upload<ProductListItem>(`/api/products/${id}/image`, file),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["products"] });
+      void client.invalidateQueries({ queryKey: ["product", id] });
+    },
+  });
+}
+
+export function useRemoveProductImage(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.delete<ProductListItem>(`/api/products/${id}/image`),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["products"] });
       void client.invalidateQueries({ queryKey: ["product", id] });

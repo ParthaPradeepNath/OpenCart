@@ -10,8 +10,11 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { db } from "../db/client";
 import { categories, products } from "../db/schema";
 import { recordAudit } from "../lib/audit";
+import { detectImage, MAX_IMAGE_BYTES, objectKey } from "../lib/image";
 import { requireRole } from "../middleware/require-role";
+import { imageFields } from "../services/media.service";
 import { orderItemAlias, SORT_COLUMNS } from "../services/products.service";
+import { storage } from "../services/storage.service";
 
 export async function getProducts(request: FastifyRequest) {
   const query = productListQuerySchema.parse(request.query);
@@ -37,6 +40,7 @@ export async function getProducts(request: FastifyRequest) {
         id: products.id,
         name: products.name,
         sku: products.sku,
+        imageKey: products.imageKey,
         imageUrl: products.imageUrl,
         priceCents: products.priceCents,
         stock: products.stock,
@@ -61,7 +65,10 @@ export async function getProducts(request: FastifyRequest) {
   ]);
 
   return pageOf(
-    rows as ProductListItem[],
+    rows.map((row) => ({
+      ...row,
+      ...imageFields(row.imageKey, row.imageUrl),
+    })) as ProductListItem[],
     totalRow[0]?.count ?? 0,
     query.page,
     query.pageSize
@@ -81,12 +88,17 @@ export async function getProductsId(
   const product = rows[0];
   if (!product)
     return reply.code(404).send({ error: { message: "Product not found" } });
-  return product;
+  return withImages(product);
 }
 
 export async function getCategories(_request: FastifyRequest) {
   const rows = await db.select().from(categories).orderBy(asc(categories.name));
-  return { items: rows };
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      ...imageFields(row.imageKey, null),
+    })),
+  };
 }
 
 export async function postProducts(
@@ -119,7 +131,7 @@ export async function postProducts(
     entityId: created?.id,
     summary: `Created “${input.data.name}” (${input.data.status})`,
   });
-  return reply.code(201).send(created);
+  return reply.code(201).send(created && withImages(created));
 }
 
 export async function patchProductsId(
@@ -147,7 +159,7 @@ export async function patchProductsId(
     entityId: id,
     summary: `Updated “${updated.name}”`,
   });
-  return updated;
+  return withImages(updated);
 }
 
 export async function postProductsIdArchive(
@@ -169,5 +181,92 @@ export async function postProductsIdArchive(
     entityId: id,
     summary: `Archived “${updated.name}”`,
   });
-  return updated;
+  return withImages(updated);
+}
+
+function withImages<
+  T extends { imageKey: string | null; imageUrl: string | null },
+>(row: T) {
+  return { ...row, ...imageFields(row.imageKey, row.imageUrl) };
+}
+
+export async function postProductsIdImage(
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  if (!requireRole(request, reply, ["owner", "admin"])) return;
+  const { id } = request.params as { id: string };
+  const body = request.body;
+  if (!Buffer.isBuffer(body))
+    return reply.code(415).send({
+      error: { message: "Send the image file as the request body" },
+    });
+  if (body.length === 0)
+    return reply.code(422).send({ error: { message: "The image is empty" } });
+  if (body.length > MAX_IMAGE_BYTES)
+    return reply.code(413).send({
+      error: { message: "Images must be 5 MB or smaller" },
+    });
+  const type = detectImage(body);
+  if (!type)
+    return reply.code(415).send({
+      error: { message: "Upload a JPEG, PNG, WebP or AVIF image" },
+    });
+
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, id))
+    .limit(1);
+  if (!product)
+    return reply.code(404).send({ error: { message: "Product not found" } });
+
+  const key = objectKey("products", product.slug, body, type.ext);
+  await storage.put(key, body, type.contentType);
+  const [updated] = await db
+    .update(products)
+    .set({ imageKey: key, imageUrl: null, updatedAt: new Date() })
+    .where(eq(products.id, id))
+    .returning();
+  if (product.imageKey && product.imageKey !== key) {
+    await storage.delete(product.imageKey).catch(() => undefined);
+  }
+  await recordAudit(request, {
+    action: "product.image.upload",
+    entity: "product",
+    entityId: id,
+    summary: `Uploaded a new image for “${product.name}”`,
+  });
+  return reply.code(201).send(withImages(updated!));
+}
+
+export async function deleteProductsIdImage(
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  if (!requireRole(request, reply, ["owner", "admin"])) return;
+  const { id } = request.params as { id: string };
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, id))
+    .limit(1);
+  if (!product)
+    return reply.code(404).send({ error: { message: "Product not found" } });
+
+  const [updated] = await db
+    .update(products)
+    .set({ imageKey: null, imageUrl: null, updatedAt: new Date() })
+    .where(eq(products.id, id))
+    .returning();
+  if (product.imageKey) {
+    await storage.delete(product.imageKey).catch(() => undefined);
+  }
+  await recordAudit(request, {
+    action: "product.image.remove",
+    entity: "product",
+    entityId: id,
+    summary: `Removed the image for “${product.name}”`,
+  });
+  return withImages(updated!);
 }
