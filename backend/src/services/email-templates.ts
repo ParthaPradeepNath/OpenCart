@@ -17,6 +17,7 @@ const SITE = env.ADMIN_ORIGIN.replace(/\/$/, "");
 const BRAND =
   env.MAIL_FROM.split("<")[0]?.trim().replace(/"/g, "") || "OpenCart Store";
 const SUPPORT_EMAIL = env.MAIL_REPLY_TO?.trim() || "hello@opencart.dev";
+const LOGO_URL = `${SITE}/icon-512.png`;
 
 const LINKS = [
   { label: "New in", href: `${SITE}/shop?sort=newest` },
@@ -59,10 +60,10 @@ function shell(input: {
   const nav =
     (input.showNav ?? true)
       ? `<tr>
-          <td class="nav" style="background:#f3f0eb;padding:12px 24px;text-align:center;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;">
+          <td class="nav" style="background:#f8f6f1;padding:12px 24px;text-align:center;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;">
             ${LINKS.map(
               (link) =>
-                `<a href="${escapeHtml(link.href)}" style="color:#3b3b3b;text-decoration:none;padding:0 12px;">${escapeHtml(link.label)}</a>`
+                `<a href="${escapeHtml(link.href)}" style="color:#3b372f;text-decoration:none;padding:0 12px;">${escapeHtml(link.label)}</a>`
             ).join("")}
           </td>
         </tr>`
@@ -76,32 +77,35 @@ function shell(input: {
     <meta name="supported-color-schemes" content="light dark" />
     <style>
       @media (prefers-color-scheme: dark) {
-        .page { background: #141414 !important; }
-        .card { background: #1b1b1b !important; border-color: #2a2a2a !important; }
-        .brand { color: #f5f5f5 !important; }
-        .nav { background: #232323 !important; }
-        .nav a { color: #cfcfcf !important; }
-        .hero { background: #232323 !important; }
-        .hero-title { color: #f7f7f7 !important; }
-        .muted { color: #a3a3a3 !important; }
-        .rule { border-color: #2f2f2f !important; }
-        .panel { background: #232323 !important; }
-        .strong { color: #f5f5f5 !important; }
-        .band { background: #2a2118 !important; }
-        .band-inner { background: #33271b !important; }
-        .footer { background: #1b1b1b !important; }
-        .footer a { color: #cfcfcf !important; }
+        .page { background: #0c0f14 !important; }
+        .card { background: #12161d !important; border-color: #222834 !important; }
+        .brand { color: #f5f7fa !important; }
+        .nav { background: #12161d !important; }
+        .nav a { color: #cfd6e2 !important; }
+        .hero { background: #0a0d12 !important; }
+        .hero-title { color: #f5f7fa !important; }
+        .hero-copy { color: #a8b0bd !important; }
+        .muted { color: #8b93a1 !important; }
+        .rule { border-color: #222834 !important; }
+        .panel { background: #171c25 !important; }
+        .strong { color: #f5f7fa !important; }
+        .band { background: #12161d !important; }
+        .band-inner { background: #16233d !important; }
+        .band-copy { color: #8fb0ff !important; }
+        .footer { background: #12161d !important; }
+        .footer a { color: #cfd6e2 !important; }
+        .cta { background: #5b8cff !important; color: #0a0d12 !important; }
       }
     </style>
   </head>
-  <body class="page" style="margin:0;padding:24px 12px;background:#fdf8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f1f1f;">
-    <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#fdf8f4;border-collapse:collapse;">
+  <body class="page" style="margin:0;padding:24px 12px;background:#f5f3ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#16140f;">
+    <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ee;border-collapse:collapse;">
       <tr>
         <td align="center" style="padding:8px 0;">
-          <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #f0e6dc;border-radius:14px;overflow:hidden;border-collapse:separate;">
+          <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#fffdfa;border:1px solid #e5dfd2;border-radius:14px;overflow:hidden;border-collapse:separate;">
             <tr>
-              <td align="center" style="padding:26px 24px 18px;">
-                <span class="brand" style="font-family:Georgia,'Times New Roman',serif;font-size:22px;letter-spacing:0.18em;text-transform:uppercase;color:#1f1f1f;">${escapeHtml(BRAND)}</span>
+              <td align="center" style="padding:24px 24px 16px;">
+                <img src="${escapeHtml(LOGO_URL)}" width="42" height="42" alt="${escapeHtml(BRAND)}" style="display:block;width:42px;height:42px;border:0;border-radius:11px;" />
               </td>
             </tr>
             ${nav}
@@ -109,11 +113,11 @@ function shell(input: {
               <td style="padding:0 20px 8px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                   <tr>
-                    <td class="hero" align="center" style="background:#f7ead9;border-radius:10px;padding:34px 24px;">
-                      <div style="width:46px;height:46px;line-height:46px;margin:0 auto 14px;border-radius:50%;border:1px solid #cf7a3a;color:#cf7a3a;font-size:20px;">&#10003;</div>
-                      <h1 class="hero-title" style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;line-height:1.2;color:#1f1f1f;">${escapeHtml(input.heading)}</h1>
-                      <p class="muted" style="margin:0 0 20px;font-size:12.5px;line-height:1.6;color:#6b6259;">${input.intro}</p>
-                      <a href="${escapeHtml(input.cta.href)}" style="display:inline-block;background:#c2621a;color:#ffffff;text-decoration:none;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;padding:12px 22px;border-radius:999px;">${escapeHtml(input.cta.label)}</a>
+                    <td class="hero" align="center" style="background:#16140f;border-radius:10px;padding:34px 24px;">
+                      <div style="width:46px;height:46px;line-height:46px;margin:0 auto 14px;border-radius:50%;border:1px solid #2c6bfa;color:#2c6bfa;font-size:20px;">&#10003;</div>
+                      <h1 class="hero-title" style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:400;line-height:1.2;color:#fffdfa;">${escapeHtml(input.heading)}</h1>
+                      <p class="hero-copy" style="margin:0 0 20px;font-size:12.5px;line-height:1.6;color:#b9b4a8;">${input.intro}</p>
+                      <a href="${escapeHtml(input.cta.href)}" class="cta" style="display:inline-block;background:#2c6bfa;color:#ffffff;text-decoration:none;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;padding:12px 22px;border-radius:999px;">${escapeHtml(input.cta.label)}</a>
                     </td>
                   </tr>
                 </table>
@@ -122,27 +126,29 @@ function shell(input: {
             ${input.body}
             <tr>
               <td class="band" style="padding:8px 20px 0;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4e2cf;border-radius:10px;border-collapse:collapse;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9efff;border-radius:10px;border-collapse:collapse;">
                   <tr>
                     <td align="center" style="padding:24px 16px;">
-                      <p class="strong" style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#2c2118;">30 days to return your purchase</p>
-                      <p class="muted" style="margin:0;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#7a6a58;">Email us · ${escapeHtml(SUPPORT_EMAIL)}</p>
+                      <p class="strong" style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#10327f;">30 days to return your purchase</p>
+                      <p class="band-copy" style="margin:0;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#2c6bfa;">Email us · ${escapeHtml(SUPPORT_EMAIL)}</p>
                     </td>
                   </tr>
                 </table>
               </td>
             </tr>
             <tr>
-              <td class="footer" align="center" style="padding:26px 24px 28px;">
-                <p class="brand" style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:16px;letter-spacing:0.18em;text-transform:uppercase;color:#1f1f1f;">${escapeHtml(BRAND)}</p>
+              <td class="footer" align="center" style="padding:26px 24px 28px;background:#f8f6f1;">
+                <p style="margin:0 0 14px;">
+                  <img src="${escapeHtml(LOGO_URL)}" width="32" height="32" alt="${escapeHtml(BRAND)}" style="display:inline-block;width:32px;height:32px;border:0;border-radius:9px;" />
+                </p>
                 <p style="margin:0 0 18px;">
                   ${LINKS.map(
                     (link) =>
-                      `<a class="footer-link" href="${escapeHtml(link.href)}" style="color:#5b5248;text-decoration:none;font-size:11px;padding:0 10px;">${escapeHtml(link.label)}</a>`
+                      `<a class="footer-link" href="${escapeHtml(link.href)}" style="color:#3b372f;text-decoration:none;font-size:11px;padding:0 10px;">${escapeHtml(link.label)}</a>`
                   ).join("")}
                 </p>
-                <p class="muted" style="margin:0 0 6px;font-size:10.5px;color:#8a7f73;">Any questions? Contact us at <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#c2621a;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a></p>
-                <p class="muted" style="margin:0;font-size:10px;color:#a39688;">You received this email because you placed an order with us.</p>
+                <p class="muted" style="margin:0 0 6px;font-size:10.5px;color:#6c665b;">Any questions? Contact us at <a href="mailto:${escapeHtml(SUPPORT_EMAIL)}" style="color:#2c6bfa;text-decoration:none;">${escapeHtml(SUPPORT_EMAIL)}</a></p>
+                <p class="muted" style="margin:0;font-size:10px;color:#948d80;">You received this email because you placed an order with us.</p>
               </td>
             </tr>
           </table>
@@ -156,8 +162,8 @@ function shell(input: {
 function thumbCell(item: StoreOrderView["items"][number]) {
   const src = item.imageSrcSet?.split(",")[0]?.split(" ")[0] ?? item.imageUrl;
   if (src)
-    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #f0e6dc;" />`;
-  return `<div style="width:46px;height:46px;border-radius:8px;background:#f3ece4;color:#b9a893;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:46px;text-align:center;">${escapeHtml(item.name.slice(0, 1).toUpperCase())}</div>`;
+    return `<img src="${escapeHtml(src)}" alt="${escapeHtml(item.name)}" width="46" height="46" style="display:block;width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid #e5dfd2;" />`;
+  return `<div style="width:46px;height:46px;border-radius:8px;background:#eeeae1;color:#948d80;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:46px;text-align:center;">${escapeHtml(item.name.slice(0, 1).toUpperCase())}</div>`;
 }
 
 function totalsBlock(view: StoreOrderView) {
@@ -178,8 +184,8 @@ function totalsBlock(view: StoreOrderView) {
     .map(
       ([label, value, strong]) =>
         `<tr>
-          <td class="${strong ? "strong rule" : "muted"}" style="padding:${strong ? "10px 0 0" : "3px 0"};text-align:right;font-size:${strong ? "12px" : "11.5px"};${strong ? "border-top:1px solid #f0e6dc;font-weight:600;color:#1f1f1f;" : "color:#8a7f73;"}">${escapeHtml(label)}</td>
-          <td class="${strong ? "strong" : "muted"}" style="padding:${strong ? "10px 0 0 26px" : "3px 0 3px 26px"};text-align:right;font-size:${strong ? "12px" : "11.5px"};white-space:nowrap;${strong ? "border-top:1px solid #f0e6dc;font-weight:600;color:#1f1f1f;" : "color:#8a7f73;"}">${escapeHtml(value)}</td>
+          <td class="${strong ? "strong rule" : "muted"}" style="padding:${strong ? "10px 0 0" : "3px 0"};text-align:right;font-size:${strong ? "12px" : "11.5px"};${strong ? "border-top:1px solid #e5dfd2;font-weight:600;color:#16140f;" : "color:#6c665b;"}">${escapeHtml(label)}</td>
+          <td class="${strong ? "strong" : "muted"}" style="padding:${strong ? "10px 0 0 26px" : "3px 0 3px 26px"};text-align:right;font-size:${strong ? "12px" : "11.5px"};white-space:nowrap;${strong ? "border-top:1px solid #e5dfd2;font-weight:600;color:#16140f;" : "color:#6c665b;"}">${escapeHtml(value)}</td>
         </tr>`
     )
     .join("");
@@ -191,10 +197,10 @@ function summarySection(view: StoreOrderView) {
       (item) =>
         `<tr>
           <td width="46" style="padding:10px 0;vertical-align:middle;">${thumbCell(item)}</td>
-          <td class="strong" style="padding:10px 0 10px 14px;font-size:12.5px;color:#1f1f1f;vertical-align:middle;">
-            ${escapeHtml(item.name)} <span class="muted" style="color:#8a7f73;">× ${item.qty}</span>
+          <td class="strong" style="padding:10px 0 10px 14px;font-size:12.5px;color:#16140f;vertical-align:middle;">
+            ${escapeHtml(item.name)} <span class="muted" style="color:#6c665b;">× ${item.qty}</span>
           </td>
-          <td class="strong" style="padding:10px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#1f1f1f;vertical-align:middle;">${escapeHtml(
+          <td class="strong" style="padding:10px 0;text-align:right;font-size:12.5px;white-space:nowrap;color:#16140f;vertical-align:middle;">${escapeHtml(
             formatCents(item.unitPriceCents * item.qty)
           )}</td>
         </tr>`
@@ -205,17 +211,17 @@ function summarySection(view: StoreOrderView) {
 
   return `<tr>
           <td style="padding:26px 24px 8px;">
-            <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#1f1f1f;">Order summary</p>
+            <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Order summary</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
               ${items}
             </table>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:10px;">
               <tr>
-                <td class="rule" colspan="2" style="border-top:1px solid #f0e6dc;"></td>
+                <td class="rule" colspan="2" style="border-top:1px solid #e5dfd2;"></td>
               </tr>
               ${totalsBlock(view)}
             </table>
-            <p class="muted" style="margin:12px 0 0;font-size:11px;color:#8a7f73;">${escapeHtml(meta)}</p>
+            <p class="muted" style="margin:12px 0 0;font-size:11px;color:#6c665b;">${escapeHtml(meta)}</p>
           </td>
         </tr>`;
 }
@@ -235,16 +241,16 @@ function infoSection(view: StoreOrderView) {
 
   const cell = (label: string, value: string) =>
     `<td width="50%" style="padding:6px 12px 6px 0;vertical-align:top;">
-      <p class="muted" style="margin:0 0 3px;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:#8a7f73;">${escapeHtml(label)}</p>
-      <p class="strong" style="margin:0;font-size:12px;line-height:1.5;color:#1f1f1f;">${escapeHtml(value)}</p>
+      <p class="muted" style="margin:0 0 3px;font-size:9.5px;letter-spacing:0.1em;text-transform:uppercase;color:#948d80;">${escapeHtml(label)}</p>
+      <p class="strong" style="margin:0;font-size:12px;line-height:1.5;color:#16140f;">${escapeHtml(value)}</p>
     </td>`;
 
   return `<tr>
           <td style="padding:8px 24px 4px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#faf6f1;border-radius:10px;border-collapse:collapse;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="background:#f8f6f1;border-radius:10px;border-collapse:collapse;">
               <tr>
                 <td style="padding:18px 20px;">
-                  <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#1f1f1f;">Customer information</p>
+                  <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#16140f;">Customer information</p>
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                     <tr>
                       ${cell("Shipping address", address)}
@@ -393,7 +399,7 @@ export function passwordResetMail(name: string, url: string): MailContent {
       cta: { label: "Choose a new password", href: url },
       body: `<tr>
           <td align="center" style="padding:18px 24px 6px;">
-            <p class="muted" style="margin:0;font-size:11.5px;line-height:1.6;color:#8a7f73;">If you did not ask for this, you can ignore this email and your password stays as it is.</p>
+            <p class="muted" style="margin:0;font-size:11.5px;line-height:1.6;color:#6c665b;">If you did not ask for this, you can ignore this email and your password stays as it is.</p>
           </td>
         </tr>`,
       showNav: false,
