@@ -542,6 +542,7 @@ export async function postStoreOrdersOrderNoPay(
   }
   if (order.status !== "pending_payment") {
     response.json(await orderView(orderNo));
+    return;
   }
 
   await db.transaction(async (tx) => {
